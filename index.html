@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>합격랩 퍼펙트 관제 시스템 (v90 Final Perfected)</title>
+    <title>HABLAB 출결/벌점 관리 프로그램</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
@@ -610,6 +610,7 @@
         .sp-confirm.call .call-text { white-space: pre-line; }
         #sp-kinds button[data-pick] { word-break: keep-all; line-height: 1.25; height: auto; min-height: 42px; padding: 4px 6px; }
         #sp-kinds button[data-pick="out"] { flex: 0 0 22%; }
+        .sp-dt[data-dayonly="1"] .h, .sp-dt[data-dayonly="1"] .mi { display: none; }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -1519,6 +1520,11 @@
         }
         function getDT(boxId) {
             const b = document.getElementById(boxId), g = (c) => b.querySelector('.' + c).value;
+            if (b.dataset.dayonly === '1') {   // 결석: 날짜만 고름
+                if (!g('y') || !g('m') || !g('d')) return null;
+                const [ny, nm, nday] = nowStr().slice(0, 10).split('-'), R = (c, cur) => g(c) === 'now' ? cur : g(c);
+                return `${R('y', ny)}-${R('m', nm)}-${R('d', nday)} ${boxId === 'sp-to' ? '24:00' : '00:00'}`;
+            }
             if (!g('y') || !g('m') || !g('d') || !g('h') || !g('mi')) return null;
             const n = nowStr(), [nd, nt] = n.split(' '), [ny, nm, nday] = nd.split('-');
             const R = (c, cur) => g(c) === 'now' ? cur : g(c);
@@ -1538,12 +1544,11 @@
             document.getElementById('sp-valid').hidden = true;
             if (yes) {
                 // 연락 주심 → 지각/조퇴/결석을 고르고, 사유가 합당한지에 따라 사유/무단으로
-                box.innerHTML = [['LATE', '지각', ''], ['OUT', '외출', ''], ['EARLY', '조퇴', ''], ['ABSENT', '결석', '(내일 지각/조퇴 예약 가능)']].map(([b, t, sub]) => `<button type="button" data-base="${b}" onclick="selectSpBase('${b}')">${t}${sub ? `<small class="sp-sub">${sub}</small>` : ''}</button>`).join('') + '<span class="sp-word">해당하며</span>';
+                box.innerHTML = [['LATE', '지각', ''], ['OUT', '외출', ''], ['EARLY', '조퇴', ''], ['ABSENT', '결석', '']].map(([b, t, sub]) => `<button type="button" data-base="${b}" onclick="selectSpBase('${b}')">${t}${sub ? `<small class="sp-sub">${sub}</small>` : ''}</button>`).join('') + '<span class="sp-word">해당하며</span>';
             } else {
                 box.innerHTML = '<span class="sp-word">전화를 해보니</span>'
                     + `<button type="button" data-pick="late" style="--c:${SP_KINDS.U_LATE.color}" onclick="selectSpUnplanned('late')">늦게라도 온다고 하심</button>`
-                    + `<button type="button" data-pick="none" style="--c:#343a40" onclick="selectSpUnplanned('none')">아예 안 온다고 하심</button>`
-                    + `<button type="button" data-pick="out" onclick="selectSpUnplanned('out')">외출</button>`;
+                    + `<button type="button" data-pick="none" style="--c:#343a40" onclick="selectSpUnplanned('none')">아예 안 온다고 하심</button>`;
             }
             box.hidden = false;
             document.getElementById('sp-step').classList.add('locked');
@@ -1569,6 +1574,7 @@
         // 연락 주심 → 지각/조퇴/결석 고름 → '…하는 사유가 합당함/합당하지 않음'
         function selectSpBase(base) {
             spBase = base; spType = null;
+            ['sp-from', 'sp-to'].forEach(id => { document.getElementById(id).dataset.dayonly = ''; });
             document.querySelectorAll('#sp-kinds button').forEach(b => b.classList.toggle('on', b.dataset.base === base));
             showSpValid(`${BASE_WORD[base]}하는 사유가`);
             document.getElementById('sp-step').classList.add('locked');
@@ -1590,6 +1596,14 @@
             document.getElementById('sp-to').classList.toggle('off', noDates);
             document.getElementById('sp-step').classList.remove('locked');
             const now = new Date(), base = SP_KINDS[type].base;
+            const dayOnly = type === 'R_ABSENT' || type === 'U_ABSENT';   // 결석은 하루 단위
+            ['sp-from', 'sp-to'].forEach(id => { document.getElementById(id).dataset.dayonly = dayOnly ? '1' : ''; });
+            if (dayOnly) {
+                const t = dateParts(now, false), today = { y: t.y, m: t.m, d: t.d };
+                setDT('sp-from', today); lockDT('sp-from', false);
+                setDT('sp-to', today); lockDT('sp-to', false);
+                updateSpSummary(); return;
+            }
             if (base === 'LATE') {        // 부터 = 지금, 까지만 입력
                 setDT('sp-from', dateParts(now, true)); lockDT('sp-from', true);
                 setDT('sp-to', dateParts(now, false)); lockDT('sp-to', false);
@@ -1666,7 +1680,7 @@
             if (from !== 'NOW' && from.endsWith(' 00:00') && to.endsWith(' 24:00')) {
                 const lab = label.replace(/^(사유|무단) /, '');
                 return from.slice(0, 10) === to.slice(0, 10) ? ` (${lab} 기간 : ${krDT(from).replace(/ 0시$/, '')} 하루 종일)`
-                                                             : ` (${lab} 기간 : ${krDT(from).replace(/ 0시$/, '')}부터 ${krDT(to).replace(/ 자정$/, '')}까지 하루 종일)`;
+                                                             : ` (${lab} 기간 : ${krDT(from).replace(/ 0시$/, '')}부터 ${krDT(to).replace(/ 자정$/, '').replace(/^\d+년 /, from.slice(0, 4) === to.slice(0, 4) ? '' : '$&')}까지 ${Math.round((new Date(to.slice(0, 10) + 'T00:00:00') - new Date(from.slice(0, 10) + 'T00:00:00')) / 86400000) + 1}일간)`;
             }
             const a = from === 'NOW' ? '지금' : krDT(from);
             const sameDay = from !== 'NOW' && from.slice(0, 10) === to.slice(0, 10);
@@ -1686,6 +1700,12 @@
         }
         function noAddNote(seatId) { if (!seatId || !seatsData[seatId]) return ''; const [y, m] = thisMonth(); return `\n\n추가 벌점은 없음을 안내드립니다(이번 달 누적 ${getMonthScore(seatId, y, m)}점).`; }
         const ruleScore = (fixed) => { const rr = penaltyReasons.find(p => p.fixed === fixed); return rr ? rr.score : 0; };
+        function outNote(from, to, ew, soft) {
+            if (!to) return '';
+            const f = from === 'NOW' || !from ? nowStr() : from;
+            const sameDay = f.slice(0, 10) === to.slice(0, 10);
+            return ` (외출 시간 : ${krDT(f)} ~ ${sameDay ? krTime(to) : krDT(to)}) 이 시간까지 돌아오지 않으시면 ${josaRo('무단 ' + ew)} ${soft ? '처리될 수 있음을' : '도와 드리게 됨을'} 안내드립니다.`;
+        }
         const outStart = (from) => from ? ` (외출 시각 : ${from === 'NOW' ? '지금' : krDT(from)})` : '';
         const earlyNote = (label, from) => from ? ` (조퇴 시각 : ${from === 'NOW' ? '지금' : krDT(from)})` : '';
         // 조퇴는 조퇴 시각만, 결석은 기간
@@ -1730,8 +1750,8 @@
             switch (spType) {
                 case 'R_LATE':   return callScript(name, '지각', true, '사유 지각', deadlineNote(to, ew, true));
                 case 'U_LATE':   return callScript(name, '지각', false, '무단 지각', deadlineNote(to, ew));
-                case 'R_OUT':    return callScript(name, '외출', true, '사유 외출', outStart(from) + deadlineNote(to, ew, true, '돌아오셔야'));
-                case 'U_OUT':    return callScript(name, '외출', false, '무단 외출', outStart(from) + deadlineNote(to, ew, false, '돌아오셔야'));
+                case 'R_OUT':    return callScript(name, '외출', true, '사유 외출', outNote(from, to, ew, true));
+                case 'U_OUT':    return callScript(name, '외출', false, '무단 외출', outNote(from, to, ew, false));
                 case 'R_EARLY':  return callScript(name, '조퇴', true, '사유 조퇴', earlyNote('사유 조퇴', from));
                 case 'U_EARLY':  return callScript(name, '조퇴', false, '무단 조퇴', earlyNote('무단 조퇴', from));
                 case 'R_ABSENT': return callScript(name, '결석', true, '사유 결석', periodNote('사유 결석', from, to));
@@ -1757,6 +1777,7 @@
         }
         function resetSpForm() {
             spType = null; spContact = null; spPickedSeat = null; spAutoName = null; spBase = null;
+            ['sp-from', 'sp-to'].forEach(id => { const el = document.getElementById(id); if (el) el.dataset.dayonly = ''; });
             document.getElementById('sp-name').value = '';
             document.querySelectorAll('.sp-contact button').forEach(b => b.classList.remove('on'));
             const kinds = document.getElementById('sp-kinds'); kinds.innerHTML = ''; kinds.hidden = true;
@@ -3534,7 +3555,7 @@
             // 한 파일에 모든 데이터: 좌석·이름·회원 정보·개인시간표·출석 상태·벌점 내역(seatsData),
             // 출결 처리하기 등록과 출결 문제 있는 회원님들(specialExceptions), 벌점 조항, 화면 설정
             const data = {
-                app: '합격랩 관제 시스템', version: 2, savedAt: new Date().toISOString(),
+                app: 'HABLAB 출결/벌점 관리 프로그램', version: 2, savedAt: new Date().toISOString(),
                 seatsData: seatsData,
                 specialExceptions: specialExceptions,
                 penaltyReasons: penaltyReasons,
