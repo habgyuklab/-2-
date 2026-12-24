@@ -526,7 +526,7 @@
         #schedule-modal .break-row, #schedule-modal .break-row td { background-color: #ffffff !important; color: #212529 !important; border-color: #dee2e6 !important; }
         #schedule-modal .break-row .break-label { color: #212529; }
         #schedule-modal .break-row .break-sub { color: #212529; }
-        .sp-follow [hidden], #fu-call[hidden] { display: none !important; }
+        .sp-follow [hidden], #fu-call[hidden], #fu-valid[hidden], #fu-extend[hidden] { display: none !important; }
         /* 인쇄: 한 장 안에 들어가게 (transform 은 쪽 나눔 높이를 줄이지 못하므로 zoom 사용) */
         @media print {
             #schedule-modal.pt2 { transform: none !important; zoom: 0.72; margin: 0 auto !important; width: 1440px !important; max-width: none !important; box-sizing: border-box !important; break-inside: avoid; page-break-inside: avoid; }
@@ -578,6 +578,10 @@
         .sp-conclude { font-size: 15px; font-weight: 800; color: #212529; }
         .sp-summary { display: block; }
         .section-lateness .sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .sp-follow .fu-ans button { background: #ffffff; border-color: #ced4da; color: #212529; }
+        .sp-follow .fu-ans button.on, .sp-follow .fu-ans button.on[data-a="no"] { background: #f76707; border-color: #f76707; color: #ffffff; }
+        .seat.flashing.no-tt { animation: seat-flash-y 0.6s infinite ease-in-out !important; border-color: #f08c00 !important; background-color: #fcc419 !important; color: #212529 !important; }
+        @keyframes seat-flash-y { 0% { background-color: #fcc419; transform: scale(1); } 50% { background-color: #fff3bf; transform: scale(1.05); } 100% { background-color: #fcc419; transform: scale(1); } }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -661,6 +665,14 @@
                         <div class="sp-confirm">
                             <span class="sp-ask" id="fu-q">약속한 시간까지 왔나요?</span>
                             <div class="fu-ans"><button type="button" data-a="yes" onclick="fuCame()">옴</button><button type="button" data-a="no" onclick="fuNotCame()">안 옴</button></div>
+                        </div>
+                        <div class="sp-confirm" id="fu-valid" hidden>
+                            <span class="sp-ask">합당한 사유로 더 늦게 오게 되었나요?</span>
+                            <div class="fu-ans"><button type="button" data-v="yes" onclick="fuValid('yes')">예</button><button type="button" data-v="no" onclick="fuValid('no')">아니오</button></div>
+                        </div>
+                        <div class="sp-confirm" id="fu-extend" hidden>
+                            <span class="sp-ask" id="fu-extend-q"></span>
+                            <button type="button" class="btn-add-special" onclick="fuExtend()">네</button>
                         </div>
                         <div class="sp-confirm" id="fu-call" hidden>
                             <span class="sp-ask" id="fu-call-q"></span>
@@ -1255,7 +1267,7 @@
         function isExcused(name) { return specialExceptions.some(s => s.name === name && isNewIdle(s) && spIsActive(s)); }
         // 끝난 특이사항은 목록에서 빼고 평소 규칙(출석 시간이면 빨간 깜빡임)으로 돌아감
         // 약속한 시각까지 와야 하는 등록 (사유지각·사유결석, 자정까지가 아닌 것)
-        function needsFollow(sp) { return isNewIdle(sp) && (sp.kind === 'R_LATE' || sp.kind === 'R_ABSENT') && !sp.to.endsWith('24:00'); }
+        function needsFollow(sp) { return isNewIdle(sp) && sp.kind === 'R_LATE' && !sp.to.endsWith('24:00'); }
         // 그 시각이 속한 교시 (쉬는 시간이면 다음 교시)
         function periodIndexAt(hm) {
             for (let p = 0; p < PERIODS.length; p++) { if (hm < PERIODS[p].end) return p; }
@@ -1284,7 +1296,7 @@
         function followMode(sp) {
             if (sp.stage === 'overdue') return 'promise';
             if (sp.stage === 'count' || sp.stage === 'ended' || sp.lateCome) return 'still';
-            if ((sp.kind === 'R_LATE' || sp.kind === 'R_ABSENT') && !sp.to.endsWith('24:00')) return 'promise';
+            if (sp.kind === 'R_LATE' && !sp.to.endsWith('24:00')) return 'promise';
             return 'came';
         }
         let spFollowId = null;   // '처리하기'로 고른 등록 회원
@@ -1299,13 +1311,20 @@
             document.getElementById('fu-name').textContent = sp.name;
             document.getElementById('fu-info').textContent = mode === 'came'
                 ? `${SP_LABEL[sp.kind]} · ${fmtRange(sp.from, sp.to)}`
-                : first ? `${SP_LABEL[sp.kind]} · ${showT(sp.to.slice(11))}까지 오기로 함`
+                : first ? `${SP_LABEL[sp.kind]} · ${showT(sp.to.slice(11))}까지 오기로 함${sp.extended ? ` (유예 ${sp.extended}번)` : ''}`
                 : `무단지각 · ${showT((sp.countUntil || sp.to).slice(11))}까지 ${sp.countUntil ? '기다림' : '오기로 함'}`;
             document.getElementById('fu-q').textContent = mode === 'came' ? '출석했나요?' : first ? '약속한 시간까지 왔나요?' : '아직도 안 왔나요?';
             document.querySelector('#sp-follow .fu-ans button[data-a="no"]').hidden = mode === 'came';
-            document.getElementById('fu-call-q').textContent = first ? '무단 지각 하였다고 보호자에게 전화하였나요?' : '무단 조퇴/결석으로 처리 되었다고 보호자에게 전화했나요?';
-            document.getElementById('fu-call').hidden = sp.answer !== 'no' || mode === 'came';
-            document.querySelectorAll('#sp-follow .fu-ans button').forEach(b => b.classList.toggle('on', b.dataset.a === sp.answer));
+            document.getElementById('fu-call-q').textContent = '무단 조퇴/결석으로 처리 되었다고 보호자에게 전화했나요?';
+            // 사유지각이 약속 시간을 넘김 → '안 옴'이면 먼저 '합당한 사유로 더 늦게 오게 되었나요?'
+            const askValid = sp.answer === 'no' && ((first && sp.kind === 'R_LATE') || (mode === 'still' && sp.kind === 'U_LATE' && sp.stage === 'ended'));
+            document.getElementById('fu-valid').hidden = !askValid;
+            document.querySelectorAll('#fu-valid button').forEach(b => b.classList.toggle('on', b.dataset.v === sp.valid));
+            const ext = askValid && sp.valid === 'yes' ? extendTarget(sp) : null;
+            document.getElementById('fu-extend').hidden = !ext;
+            if (ext) document.getElementById('fu-extend-q').textContent = ext.ea ? `시간이 늦어 더 이상 연장할 수 없습니다. 보호자에게 '시간이 늦어 사유조퇴/결석으로 도와 드리겠습니다'라고 말씀 주세요.` : `보호자에게 '${ext.label}까지 등원으로 도와드리겠습니다'라고 말씀 드렸나요?`;
+            document.getElementById('fu-call').hidden = sp.answer !== 'no' || mode === 'came' || (askValid && sp.valid !== 'no');
+            document.querySelectorAll('#sp-follow .fu-ans button[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === sp.answer));
         }
         function fuSp() { const id = document.getElementById('sp-follow').dataset.id; return specialExceptions.find(s => String(s.id) === id); }
         // 옴: 정상 출석으로 처리
@@ -1318,7 +1337,7 @@
             saveData(); refreshVisuals(); updateSidebarList(); renderFollow();
         }
         function closeFollow() {
-            const sp = fuSp(); if (sp) sp.answer = null;
+            const sp = fuSp(); if (sp) { sp.answer = null; sp.valid = null; }
             spFollowId = null; renderFollow(); updateSidebarList();
         }
         // 목록의 '처리하기': 위 출결 처리하기 칸에 그 회원을 바로 띄움
@@ -1339,7 +1358,44 @@
             spFollowId = String(id);
             renderFollow(); updateSidebarList(); showProcessArea();
         }
-        function fuNotCame() { const sp = fuSp(); if (!sp) return; sp.answer = 'no'; saveData(); renderFollow(); }
+        function fuNotCame() { const sp = fuSp(); if (!sp) return; sp.answer = 'no'; sp.valid = null; saveData(); renderFollow(); }
+        // 유예 기한: 약속 시간 뒤 처음 시작하는 교시를 한 번 더 주고, 그다음 교시가 시작할 때 다시 확인
+        // (1교시 중 → 3교시 시작, 2교시 뒤 쉬는 시간 → 4교시 시작, 3교시 시작 시각 → 4교시 시작)
+        function extendTarget(sp) {
+            const t = sp.to.slice(11), day = sp.to.slice(0, 10), d = seatsData[sp.seatId];
+            const dow = new Date(day + 'T00:00:00').getDay();
+            const attends = (p) => !d || !cellAt(d, dow, p, day).ex;       // 개인시간표에서 입실하는 교시인지
+            let q = PERIODS.findIndex(p => p.start >= t); if (q === -1) q = PERIODS.length;   // 약속 뒤 처음 시작하는 교시
+            let k = q + 1 < PERIODS.length ? q + 1 : q;                      // 그다음 교시 시작 때 확인 (8교시 중이면 9교시 시작)
+            while (k < PERIODS.length && !attends(k)) k++;                   // 입실안함 교시는 건너뜀
+            if (k >= PERIODS.length) return { ea: true };                    // 남은 교시 없음 → 사유조퇴/결석으로
+            const st = d ? cellAt(d, dow, k, day).s : PERIODS[k].start;      // 그 회원의 그 교시 시작 시각
+            return { to: `${day} ${st}`, label: `${PERIODS[k].name} 시작 전` };
+        }
+        function fuValid(v) {
+            const sp = fuSp(); if (!sp) return;
+            sp.valid = v;
+            saveData(); renderFollow();
+        }
+        // 네: 한 교시 더 유예 (사유지각 그대로, 벌점 없음). 기한이 지나면 다시 '약속한 시간까지 왔나요?'부터
+        async function fuExtend() {
+            const sp = fuSp(); if (!sp) return;
+            const ext = extendTarget(sp); if (!ext) return;
+            if (ext.ea) {   // 남은 교시가 없음: 사유조퇴/결석으로 처리 (그날 자정까지), 벌점은 사유조퇴/결석 하나만
+                const fp = finalPenalty(sp, 'R_EA', '사유조퇴/결석', 3), score = fp.score;
+                const n = nowStr();
+                sp.kind = 'R_EA'; sp.stage = null; sp.answer = null; sp.valid = null; sp.from = n; sp.to = `${n.slice(0, 10)} 24:00`; sp.time = '24:00';
+                spFollowId = null;
+                saveData(); refreshVisuals(); updateSidebarList(); renderFollow(); if (rankView) renderRanking();
+                const [y, m] = thisMonth(), total = getMonthScore(sp.seatId, y, m);
+                await uiAlert(`${sp.name} 회원님은 오늘 사유조퇴/결석으로 처리되었습니다.\n벌점은 '사유조퇴/결석' ${score}점만 적용됩니다.\n${m}월 누적: ${total}점 (${getPenaltyStatus(total).status})`);
+                return;
+            }
+            sp.to = ext.to; sp.time = ext.to.slice(11); sp.stage = null; sp.answer = null; sp.valid = null; sp.extended = (sp.extended || 0) + 1;
+            spFollowId = null;
+            saveData(); refreshVisuals(); updateSidebarList(); renderFollow();
+            showToast(`${sp.name} 회원님: ${ext.label}(${showT(ext.to.slice(11))})까지 ${SP_LABEL[sp.kind]}(으)로 유예했습니다.`);
+        }
         async function fuCalled() {
             const sp = fuSp(); if (!sp || !sp.seatId || !seatsData[sp.seatId]) return;
             const [y, m] = thisMonth();
@@ -1348,22 +1404,17 @@
             spFollowId = null;
             if (mode === 'came') return;
             if (mode === 'promise') {
-                // 무단지각 벌점 + 카운트(그 교시부터 다음 다음 교시 끝까지 빨간색)
-                const rule = penaltyReasons.find(p => p.fixed === 'U_LATE'), score = rule ? rule.score : 0;
-                const pen = addPenaltyTo(sp.seatId, '무단지각', score);
-                const p = Math.min(periodIndexAt(sp.to.slice(11)) + 2, PERIODS.length - 1);
-                sp.countUntil = `${sp.to.slice(0, 10)} ${PERIODS[p].end}`;
-                sp.origKind = sp.kind; sp.kind = 'U_LATE'; sp.stage = 'count'; sp.answer = null;
-                (sp.penaltyIds = sp.penaltyIds || [sp.penaltyId]).push(pen.id); sp.penaltyScore = (sp.penaltyScore || 0) + score;
-                msg = `${sp.name} 회원님께 '무단지각' 벌점 ${score}점이 부과되었습니다.\n${PERIODS[p].name}가 끝나는 ${showT(PERIODS[p].end)}까지 좌석이 빨간색으로 깜빡입니다.`;
-            } else {
-                // 무단 조퇴/결석으로 처리: 추가 벌점, 오늘 자정까지 무단결석
-                const rule = penaltyReasons.find(p => p.fixed === 'U_ADD'), score = rule ? rule.score : 5;
-                const pen = addPenaltyTo(sp.seatId, `+${score} 무단 조퇴/결석`, score);
+                // 사유지각 → 합당한 사유 아님: 바로 무단조퇴/결석 (벌점은 무단조퇴/결석 하나만, 그날 자정까지)
+                const fp = finalPenalty(sp, 'U_EA', '무단조퇴/결석', 10);
                 const n = nowStr();
-                sp.kind = 'U_EA'; sp.stage = null; sp.answer = null; sp.from = n; sp.to = `${n.slice(0, 10)} 24:00`; sp.time = '24:00';
-                (sp.penaltyIds = sp.penaltyIds || [sp.penaltyId]).push(pen.id); sp.penaltyScore = (sp.penaltyScore || 0) + score;
-                msg = `${sp.name} 회원님께 '무단 조퇴/결석' 벌점 +${score}점이 추가되었습니다.\n오늘은 무단 조퇴/결석으로 처리됩니다.`;
+                sp.origKind = sp.kind; sp.kind = 'U_EA'; sp.stage = null; sp.answer = null; sp.valid = null; sp.from = n; sp.to = `${n.slice(0, 10)} 24:00`; sp.time = '24:00';
+                msg = `${sp.name} 회원님은 오늘 무단 조퇴/결석으로 처리됩니다.\n벌점은 '${fp.name}' ${fp.score}점만 적용됩니다.`;
+            } else {
+                // 무단지각 → 무단 조퇴/결석: 무단지각 벌점은 빼고 무단조퇴/결석 벌점 하나만, 오늘 자정까지
+                const fp = finalPenalty(sp, 'U_EA', '무단조퇴/결석', 10);
+                const n = nowStr();
+                sp.kind = 'U_EA'; sp.stage = null; sp.answer = null; sp.valid = null; sp.from = n; sp.to = `${n.slice(0, 10)} 24:00`; sp.time = '24:00';
+                msg = `${sp.name} 회원님은 오늘 무단 조퇴/결석으로 처리됩니다.\n벌점은 '${fp.name}' ${fp.score}점만 적용됩니다.`;
             }
             saveData(); refreshVisuals(); updateSidebarList(); renderFollow();
             if (rankView) renderRanking();
@@ -1880,7 +1931,15 @@
             }
         }
         
-        function refreshVisuals() {
+        function markNoTT() {
+            const today = todayDateStr();
+            document.querySelectorAll('.seat').forEach(el => {
+                const d = seatsData[el.id];
+                el.classList.toggle('no-tt', !!d && el.classList.contains('flashing') && !activeTTKey(d, today));
+            });
+        }
+        function refreshVisuals() { try { return refreshVisuals0(); } finally { markNoTT(); } }
+        function refreshVisuals0() {
             if (isInputFocus) return;
             const now = new Date(); const today = now.getDay();
             const currentHM = String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
@@ -2195,7 +2254,8 @@
             return null;
         }
 
-        function updateSidebarList() {
+        function updateSidebarList() { try { return updateSidebarList0(); } finally { markNoTT(); } }
+        function updateSidebarList0() {
             if (isInputFocus) return;
 
             const now = new Date();
@@ -2347,9 +2407,20 @@
             const ids = new Set(fixed.map(r => r.id));
             penaltyReasons = fixed.concat(penaltyReasons.filter(p => !ids.has(p.id) && !p.fixed));
         }
+        function finalPenalty(sp, fixed, fallbackName, fallbackScore) {
+            const rule = penaltyReasons.find(p => p.fixed === fixed), score = rule ? rule.score : fallbackScore;
+            const ids = (sp.penaltyIds || [sp.penaltyId]).filter(x => x != null).map(String);
+            const list = getPenalties(sp.seatId);
+            for (let i = list.length - 1; i >= 0; i--) if (ids.includes(String(list[i].id))) list.splice(i, 1);
+            const pen = addPenaltyTo(sp.seatId, rule ? rule.reason : fallbackName, score);
+            sp.penaltyIds = [pen.id]; sp.penaltyId = pen.id; sp.penaltyScore = score;
+            return { score, name: rule ? rule.reason : fallbackName };
+        }
+        let lastPenId = 0;   // 같은 순간에 두 개를 붙여도 번호가 겹치지 않게
         function addPenaltyTo(seatId, reason, score) {
             const now = new Date(), [y, m] = thisMonth();
-            const pen = { id: Date.now(), year: y, month: m,
+            lastPenId = Math.max(Date.now(), lastPenId + 1);
+            const pen = { id: lastPenId, year: y, month: m,
                 date: `${m}/${now.getDate()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`, reason, score };
             getPenalties(seatId).push(pen);
             return pen;
