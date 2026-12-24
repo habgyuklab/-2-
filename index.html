@@ -591,6 +591,13 @@
         .sp-confirm.call .call-note { font-size: 13px; font-weight: 600; color: #495057; }
         .sp-confirm.call .call-line { font-size: 15px; font-weight: 700; color: #212529; line-height: 1.5; background: #fff4e6; border-left: 4px solid #f76707; border-radius: 6px; padding: 8px 10px; word-break: keep-all; }
         .sp-confirm.call > button { min-width: 96px; }
+        #schedule-modal .tt-warn { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 4px; }
+        #schedule-modal .tt-warn[hidden] { display: none; }
+        #schedule-modal .tt-warn span { padding: 4px 10px; border-radius: 999px; background: #fff0f0; border: 1px solid #ffa8a8; color: #c92a2a; font-size: 13px; font-weight: 800; }
+        #schedule-modal .schedule-table th .day-copy { margin-top: 4px; width: 100%; max-width: 120px; font-size: 11px; padding: 2px 2px; border-radius: 6px; border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.15); color: #ffffff; cursor: pointer; }
+        #schedule-modal .schedule-table th .day-copy option { color: #212529; background: #ffffff; }
+        body.capture-mode #schedule-modal .day-copy, body.capture-mode #schedule-modal .tt-warn { display: none !important; }
+        @media print { #schedule-modal .day-copy, #schedule-modal .tt-warn { display: none !important; } }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -788,6 +795,7 @@
                 <button type="button" class="btn-tt" data-tt="C" onclick="switchTT('C')">시간표 C</button>
             </div>
             <span class="tt-now" id="tt-now"></span>
+            <span class="tt-warn" id="tt-warn"></span>
             <b id="tt-edit-name" hidden>시간표 A</b>
         </div>
         <div class="preset-area step-row">
@@ -821,13 +829,13 @@
             <thead>
                 <tr>
                     <th>교시</th>
-                    <th>일<br><button class="btn-mini-reset" onclick="resetDaySchedule(0)">초기화</button></th>
-                    <th>월<br><button class="btn-mini-reset" onclick="resetDaySchedule(1)">초기화</button></th>
-                    <th>화<br><button class="btn-mini-reset" onclick="resetDaySchedule(2)">초기화</button></th>
-                    <th>수<br><button class="btn-mini-reset" onclick="resetDaySchedule(3)">초기화</button></th>
-                    <th>목<br><button class="btn-mini-reset" onclick="resetDaySchedule(4)">초기화</button></th>
-                    <th>금<br><button class="btn-mini-reset" onclick="resetDaySchedule(5)">초기화</button></th>
-                    <th>토<br><button class="btn-mini-reset" onclick="resetDaySchedule(6)">초기화</button></th>
+                    <th>일<br><select class="day-copy" aria-label="일요일에 다른 요일 불러오기" onchange="copyDayFrom(0, this)"><option value="">다른 요일 불러오기</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select><br><button class="btn-mini-reset" onclick="resetDaySchedule(0)">초기화</button></th>
+                    <th>월<br><select class="day-copy" aria-label="월요일에 다른 요일 불러오기" onchange="copyDayFrom(1, this)"><option value="">다른 요일 불러오기</option><option value="0">일요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select><br><button class="btn-mini-reset" onclick="resetDaySchedule(1)">초기화</button></th>
+                    <th>화<br><select class="day-copy" aria-label="화요일에 다른 요일 불러오기" onchange="copyDayFrom(2, this)"><option value="">다른 요일 불러오기</option><option value="0">일요일</option><option value="1">월요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select><br><button class="btn-mini-reset" onclick="resetDaySchedule(2)">초기화</button></th>
+                    <th>수<br><select class="day-copy" aria-label="수요일에 다른 요일 불러오기" onchange="copyDayFrom(3, this)"><option value="">다른 요일 불러오기</option><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select><br><button class="btn-mini-reset" onclick="resetDaySchedule(3)">초기화</button></th>
+                    <th>목<br><select class="day-copy" aria-label="목요일에 다른 요일 불러오기" onchange="copyDayFrom(4, this)"><option value="">다른 요일 불러오기</option><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="5">금요일</option><option value="6">토요일</option></select><br><button class="btn-mini-reset" onclick="resetDaySchedule(4)">초기화</button></th>
+                    <th>금<br><select class="day-copy" aria-label="금요일에 다른 요일 불러오기" onchange="copyDayFrom(5, this)"><option value="">다른 요일 불러오기</option><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="6">토요일</option></select><br><button class="btn-mini-reset" onclick="resetDaySchedule(5)">초기화</button></th>
+                    <th>토<br><select class="day-copy" aria-label="토요일에 다른 요일 불러오기" onchange="copyDayFrom(6, this)"><option value="">다른 요일 불러오기</option><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option></select><br><button class="btn-mini-reset" onclick="resetDaySchedule(6)">초기화</button></th>
                     <th><button class="btn-mini-reset btn-all-reset" onclick="resetAllSchedule()">전체<br>초기화</button></th>
                 </tr>
             </thead>
@@ -1646,7 +1654,9 @@
             const ask = document.getElementById('sp-ask');
             if (spType) setCallText(ask, formScript()); else ask.innerHTML = '<span class="call-head">보호자에게 아래 내용을 전화로 말해주세요!</span>';
             if (!spType) { done.textContent = ''; detail.textContent = ''; return; }
-            done.textContent = SP_KINDS[spType].label + '합니다.';
+            // 조퇴/결석은 오늘 출석 통과 여부로 하나만: 사유조퇴합니다. / 무단결석합니다.
+            const nm = document.getElementById('sp-name').value.trim();
+            done.textContent = (spType === 'R_EA' ? '사유' + eaWord(nm) : spType === 'U_EA' ? '무단' + eaWord(nm) : SP_KINDS[spType].label) + '합니다.';
             detail.textContent = '';
         }
         function resetSpForm() {
@@ -2758,6 +2768,23 @@
             renderTTBar(); renderScheduleGrid();
             document.getElementById('modal-overlay').style.display = 'block'; document.getElementById('schedule-modal').style.display = 'block';
         }
+        // 시간표 경고: 3개가 다 찼거나, 남은 유효기한이 1주일도 안 되면
+        function updateTTWarn() {
+            const el = document.getElementById('tt-warn'); if (!el || !modalTT) return;
+            const cur = { ...modalTT[modalSel], from: document.getElementById('tt-from').value, to: document.getElementById('tt-to').value };
+            const tts = TT_KEYS.map(k => k === modalSel ? cur : modalTT[k]);
+            const used = tts.filter((t, i) => TT_KEYS[i] === 'A' ? true : !!t.from);
+            const msgs = [];
+            if (used.length >= 3) msgs.push('안 쓰는 시간표를 삭제해주세요!');
+            const today = todayDateStr(), end = used.reduce((m, t) => { const e = t.to || '9999-12-31'; return e > m ? e : m; }, '');
+            const left = end && end < '9999-12-31' ? Math.round((new Date(end + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000) : 999;
+            if (left < 0) msgs.push('시간표의 유효기한이 지났어요! (지금은 모든 교시 입실)');
+            else if (left < 7) msgs.push(`시간표의 유효기한이 얼마 안 남았어요! (${+end.slice(5, 7)}/${+end.slice(8, 10)}까지${left === 0 ? ', 오늘 끝' : `, ${left}일 남음`})`);
+            el.innerHTML = msgs.map(m => `<span>${esc(m)}</span>`).join('');
+            el.hidden = !msgs.length;
+        }
+        document.addEventListener('input', (e) => { if (e.target && (e.target.id === 'tt-from' || e.target.id === 'tt-to')) updateTTWarn(); });
+        document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'tt-from' || e.target.id === 'tt-to')) updateTTWarn(); });
         function renderTTBar() {
             const data = seatsData[selectedSeatId], nowKey = activeTTKey(data, todayDateStr());
             document.querySelectorAll('.btn-tt').forEach(b => {
@@ -2775,6 +2802,7 @@
             document.getElementById('tt-hint').textContent = modalSel === 'A' ? '(비우면 처음부터 / 기한없음)' : '(시작 날짜는 꼭 골라주세요)';
             document.getElementById('tt-now').textContent = nowKey ? `지금 적용 중: 시간표 ${nowKey} (${ttRangeText(data.timetables[nowKey])})` : '지금 적용 중인 시간표 없음 → 모든 교시 입실';
             document.getElementById('tt-caption').textContent = `시간표 ${modalSel} · ${t.from || t.to ? ttRangeText({ ...t, used: true }) : '기간 제한 없음'}`;
+            updateTTWarn();
         }
         // 다른 시간표의 모든 칸 설정을 지금 시간표로 그대로 복사 (적용 기간은 그대로)
         async function loadTTFrom(k) {
@@ -2814,12 +2842,14 @@
             document.getElementById('tt-to').value = '2099-12-31';
             document.getElementById('tt-noend').classList.add('on');
             ttDateEdited = modalSel;
+            updateTTWarn();
         }
         // 시작 날짜가 오늘/내일이면 그 버튼을 주황으로
         function markTTFrom() {
             const v = document.getElementById('tt-from').value, t = todayDateStr();
             document.getElementById('tt-today').classList.toggle('on', !!v && v === t);
             document.getElementById('tt-tomorrow').classList.toggle('on', !!v && v === shiftDate(t, 1));
+            updateTTWarn();
         }
         document.addEventListener('input', (e) => { if (e.target && e.target.id === 'tt-from') markTTFrom(); });
         document.addEventListener('change', (e) => { if (e.target && e.target.id === 'tt-from') markTTFrom(); });
@@ -2994,6 +3024,26 @@
                 if (!await uiChoice(`${title}에 입력된 정보가 있습니다.\n${shown.join('\n')}\n\n모두 지우고 '입실안함'으로 바꿀까요?`, '네', '아니오')) return;
             }
             cells.forEach(({ td, p }) => setCell(td, defaultCell(p, true)));
+        }
+        async function copyDayFrom(dayIdx, sel) {
+            const src = +sel.value; sel.value = '';
+            if (isNaN(src) || sel.selectedIndex < 0) return;
+            const rows = [...document.querySelectorAll('.schedule-data-row')];
+            const changed = rows.some(row => { const a = readCell(row.cells[src + 1]), b = readCell(row.cells[dayIdx + 1]); return a.s !== b.s || a.e !== b.e || a.ex !== b.ex; });
+            if (!changed) { showToast(`${DAYS[src]}요일과 ${DAYS[dayIdx]}요일의 시간이 이미 같습니다.`); return; }
+            const hasInfo = rows.some(row => cellInfoText(row.cells[dayIdx + 1], +row.dataset.period));
+            if (hasInfo && !await uiChoice(`${DAYS[src]}요일의 시작·종료 시간을 ${DAYS[dayIdx]}요일로 불러올까요?\n${DAYS[dayIdx]}요일의 시작·종료 시간(입실/입실안함)이 ${DAYS[src]}요일과 같아집니다.\n활동은 그대로 둡니다.`, '네', '아니오')) return;
+            const lost = [];
+            rows.forEach(row => {
+                const a = readCell(row.cells[src + 1]), td = row.cells[dayIdx + 1], b = readCell(td), pn = PERIODS[+row.dataset.period].name;
+                let acts = actList(b);
+                if (a.ex) { acts.filter(([x]) => x && !KEEP_ACTS.includes(x)).forEach(([x]) => lost.push(`${pn} ${x}`)); acts = acts.filter(([x]) => KEEP_ACTS.includes(x)); }   // 입실안함이 되면 학원·기타 일정만 남김
+                setCell(td, withActs({ ...b, s: a.s, e: a.e, ex: a.ex }, acts));
+                const after = readCell(td);
+                acts.forEach(([x, t]) => { if (x && t && !actList(after).some(([y, u]) => y === x && u === t)) lost.push(`${pn} ${x} 시간`); });
+            });
+            showToast(`${DAYS[src]}요일의 시작·종료 시간을 ${DAYS[dayIdx]}요일로 불러왔습니다.`);
+            if (lost.length) uiAlert(`불러온 시간과 맞지 않아 지운 것이 있어요.\n${lost.map(x => '· ' + x).join('\n')}\n\n(학습상담·단어시험·영어듣기·모의고사는 학습 시간 안에서만 고를 수 있어요. 시간을 다시 골라주세요)`);
         }
         // 요일 열 '초기화': 그 요일 줄을 모두 지우고 입실안함으로
         async function resetDaySchedule(dayIdx) {
