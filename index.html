@@ -1479,7 +1479,7 @@
             const y = new Date().getFullYear();
             const NOW = withNow ? '<option value="now">지금부터</option>' : '';
             const opt = (ph, vals, unit) => `<option value="">${ph}</option>${NOW}` + vals.map(v => `<option value="${v}">${+v}${unit}</option>`).join('');
-            const mins = ['00', '20', '40'];
+            const mins = ['00', '10', '20', '30', '40', '50'];   // 10분 단위
             box.innerHTML = `<select class="y" aria-label="${word} 연도">${opt('년', [y, y + 1].map(String), '년')}</select>`
                 + `<select class="m" aria-label="${word} 월">${opt('월', Array.from({ length: 12 }, (_, i) => pad2(i + 1)), '월')}</select>`
                 + `<select class="d" aria-label="${word} 일"></select>`
@@ -1534,7 +1534,7 @@
         function lockDT(boxId, locked) { document.getElementById(boxId).querySelectorAll('select').forEach(x => x.disabled = locked); }
         function dateParts(d, withTime) {
             return { y: String(d.getFullYear()), m: pad2(d.getMonth() + 1), d: pad2(d.getDate()),
-                     h: withTime ? pad2(d.getHours()) : '', mi: withTime ? pad2(Math.floor(d.getMinutes() / 20) * 20) : '' };
+                     h: withTime ? pad2(d.getHours()) : '', mi: withTime ? pad2(Math.floor(d.getMinutes() / 10) * 10) : '' };
         }
 
         function selectSpContact(yes) {
@@ -1645,7 +1645,7 @@
             apply('d', v => !ym || ym > `${Ly}-${Lm}` || v >= Lday);
             const d = sel('d').value;
             const date = ym && d ? `${ym}-${d}` : '';
-            const lastMin = ['00', '20', '40'].filter(x => x > Lmi).length > 0;
+            const lastMin = ['00', '10', '20', '30', '40', '50'].filter(x => x > Lmi).length > 0;
             apply('h', v => !date || date > Ld || v === '24' || v > Lh || (v === Lh && lastMin));
             const h = sel('h').value;
             apply('mi', v => {
@@ -1653,6 +1653,33 @@
                 if (!date || !h || date > Ld || h > Lh) return true;
                 return `${h}:${v}` > Lt;
             });
+            // 오는(돌아오는) 시각은 그 회원이 학습하는 시간 안에서, 학습이 끝나기 20분 전까지만
+            if (!date || box.dataset.dayonly === '1' || !needsArrivalCheck()) return;
+            const okAt = arrivalChecker(date);
+            if (!okAt) return;
+            const MINS = ['00', '10', '20', '30', '40', '50'];
+            const afterL = (hh, mm) => date > Ld || `${hh}:${mm}` > Lt;
+            apply('h', v => v !== '24' && MINS.some(mm => afterL(v, mm) && okAt(`${v}:${mm}`)));
+            const h2 = sel('h').value;
+            apply('mi', v => !h2 || (afterL(h2, v) && okAt(`${h2}:${v}`)));
+        }
+        function needsArrivalCheck() {
+            if (['R_LATE', 'U_LATE', 'R_OUT', 'U_OUT'].includes(spType)) return true;
+            return spType === 'R_EA' || spType === 'U_EA';   // 아예 안 온다고 하심(조퇴: 시각까지 고르는 경우)
+        }
+        // 날짜의 그 회원 시간표로 'HH:MM에 와도 되는지' 판정: 입실하는 교시의 시작 ~ 끝 20분 전
+        function arrivalChecker(date) {
+            const name = document.getElementById('sp-name').value.trim();
+            let d = (spPickedSeat && seatsData[spPickedSeat] && seatsData[spPickedSeat].name === name) ? seatsData[spPickedSeat] : getSeatDataByName(name);
+            const dow = new Date(date + 'T00:00:00').getDay();
+            const spans = [];
+            PERIODS.forEach((p, i) => {
+                const c = d ? cellAt(d, dow, i, date) : { s: p.start, e: p.end, ex: false };
+                if (c.ex) return;
+                const [eh, em] = c.e.split(':').map(Number), endM = eh * 60 + em - 20;
+                spans.push([c.s, `${pad2(Math.floor(endM / 60))}:${pad2(endM % 60)}`]);
+            });
+            return (hm) => spans.some(([a, b]) => hm >= a && hm <= b);
         }
         // 보호자 전화 대사: "OOO 회원님께서 [지각]을 하셨는데 사유가 [인정되어/인정되지 않아] [HH:MM까지 오는 것/무단 지각]으로 도와 드리겠습니다."
         const hasBatchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
@@ -2312,6 +2339,12 @@
               if (p >= 0) autoBackupSlot(now, `${PERIODS[p].name}끝_${+PERIODS[p].end.slice(0, 2)}시${PERIODS[p].end.slice(3)}분`); }
 
             if (!practiceMode && currentHM >= '02:00' && store.get('lastDay_v1') !== now.toDateString()) newDayCheck();
+            { const n0 = nowStr(); let ch = false;
+              specialExceptions.forEach(sp => {
+                  if (sp.leftMarked || !isNewIdle(sp) || !(isOut(sp.kind) || sp.kind === 'R_EARLY' || sp.kind === 'U_EARLY')) return;
+                  if (sp.from <= n0 && n0 < sp.to) { sp.leftMarked = true; ch = true; const d = seatsData[sp.seatId]; if (d && d.state === 1 && d.name === sp.name) d.state = 0; }
+              });
+              if (ch) { saveData(); refreshVisuals(); } }
             if (pruneSpecials()) saveData();
             renderFollow();
             spAutoTick();
