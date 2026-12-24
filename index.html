@@ -603,6 +603,7 @@
         .sp-confirm.call .call-copy { flex: none; padding: 6px 12px; border: 2px solid #f76707; border-radius: 8px; background: #ffffff; color: #e8590c; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
         .sp-confirm.call .call-copy:active { background: #fff4e6; }
         .sp-confirm.call .call-head { line-height: 1.4; }
+        .sp-confirm.call .call-sub { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: #495057; }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -1627,9 +1628,9 @@
             return d === today ? tt : `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 ${tt}`;
         }
         function callScript(name, form, ok, tail) {
-            return `"${name || '○○○'} 회원님께서 ${josaEul(form)} 하셨는데 사유가 ${ok ? '인정되어' : '인정되지 않아'} ${josaRo(tail)} 도와 드리겠습니다."`;
+            return `"안녕하세요, 합격랩 총무입니다. ${name || '○○○'} 회원님께서 ${josaEul(form)} 하셨는데 사유가 ${ok ? '인정되어' : '인정되지 않아'} ${josaRo(tail)} 도와 드리겠습니다."`;
         }
-        const CALL_HEAD = "보호자에게 아래 내용을 전화로 말해주세요!(전화 안 받으면 '복사'를 눌러서 카톡으로 전송해주세요.)";
+        const CALL_HEAD = "보호자에게 아래 내용을 전화로 말해주세요!<small class=\"call-sub\">(전화 안 받으면 '복사'를 눌러서 카톡으로 전송해주세요.)</small>";
         // 대사 복사 (따옴표는 빼고)
         async function copyCallLine(btn) {
             const text = btn.parentElement.querySelector('.call-text').textContent.replace(/^"|"$/g, '');
