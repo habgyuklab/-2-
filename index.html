@@ -582,12 +582,15 @@
         .sp-follow .fu-ans button.on, .sp-follow .fu-ans button.on[data-a="no"] { background: #f76707; border-color: #f76707; color: #ffffff; }
         .seat.flashing.no-tt { animation: seat-flash-y 0.6s infinite ease-in-out !important; border-color: #f08c00 !important; background-color: #fcc419 !important; color: #212529 !important; }
         @keyframes seat-flash-y { 0% { background-color: #fcc419; transform: scale(1); } 50% { background-color: #fff3bf; transform: scale(1.05); } 100% { background-color: #fcc419; transform: scale(1); } }
-        .sp-confirm.call { flex-direction: column; align-items: stretch; gap: 6px; }
+        .sp-confirm.call { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; }
+        .sp-confirm.call > .sp-ask { grid-column: 1 / -1; }
+        .sp-confirm.call > .call-note { grid-column: 1; }
+        .sp-confirm.call > button { grid-column: 2; }
         .sp-confirm.call .sp-ask { display: flex; flex-direction: column; gap: 4px; }
         .sp-confirm.call .call-head { font-size: 15px; font-weight: 800; color: #212529; }
         .sp-confirm.call .call-note { font-size: 13px; font-weight: 600; color: #495057; }
         .sp-confirm.call .call-line { font-size: 15px; font-weight: 700; color: #212529; line-height: 1.5; background: #fff4e6; border-left: 4px solid #f76707; border-radius: 6px; padding: 8px 10px; word-break: keep-all; }
-        .sp-confirm.call > button { align-self: flex-end; min-width: 96px; }
+        .sp-confirm.call > button { min-width: 96px; }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -1321,7 +1324,7 @@
                 : `무단지각 · ${showT((sp.countUntil || sp.to).slice(11))}까지 ${sp.countUntil ? '기다림' : '오기로 함'}`;
             document.getElementById('fu-q').textContent = mode === 'came' ? '출석했나요?' : first ? '약속한 시간까지 왔나요?' : '아직도 안 왔나요?';
             document.querySelector('#sp-follow .fu-ans button[data-a="no"]').hidden = mode === 'came';
-            setCallText(document.getElementById('fu-call-q'), callScript(sp.name, '지각', false, '무단 조퇴/결석'));
+            setCallText(document.getElementById('fu-call-q'), callScript(sp.name, '지각', false, '무단 ' + eaWord(sp.name)));
             // 사유지각이 약속 시간을 넘김 → '안 옴'이면 먼저 '합당한 사유로 더 늦게 오게 되었나요?'
             const askValid = sp.answer === 'no' && ((first && sp.kind === 'R_LATE') || (mode === 'still' && sp.kind === 'U_LATE' && sp.stage === 'ended'));
             document.getElementById('fu-valid').hidden = !askValid;
@@ -1329,7 +1332,7 @@
             const ext = askValid && sp.valid === 'yes' ? extendTarget(sp) : null;
             document.getElementById('fu-extend').hidden = !ext;
             if (ext) setCallText(document.getElementById('fu-extend-q'),
-                ext.ea ? callScript(sp.name, '지각', true, '시간이 늦어 사유 조퇴/결석') : callScript(sp.name, '지각', true, `${ext.pname} 시작 전(${showT(ext.to.slice(11))})까지 오는 것`),
+                ext.ea ? callScript(sp.name, '지각', true, '시간이 늦어 사유 ' + eaWord(sp.name)) : callScript(sp.name, '지각', true, `${ext.pname} 시작 전(${showT(ext.to.slice(11))})까지 오는 것`),
                 ext.ea ? '시간이 늦어 더 이상 연장할 수 없습니다.' : `이 회원님은 ${ext.pname} 시작할 때 다시 출석을 진행합니다.`);
             document.getElementById('fu-call').hidden = sp.answer !== 'no' || mode === 'came' || (askValid && sp.valid !== 'no');
             document.querySelectorAll('#sp-follow .fu-ans button[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === sp.answer));
@@ -1339,7 +1342,7 @@
         function fuCame() {
             const sp = fuSp(); if (!sp) return;
             const d = seatsData[sp.seatId];
-            if (d) { d.state = 1; d.penaltyInfo = null; }
+            if (d) { d.state = 1; d.penaltyInfo = null; markPassed(d.name); }
             specialExceptions = specialExceptions.filter(s => s !== sp);
             spFollowId = null;
             saveData(); refreshVisuals(); updateSidebarList(); renderFollow();
@@ -1614,7 +1617,11 @@
             return `"${name || '○○○'} 회원님께서 ${josaEul(form)} 하셨는데 사유가 ${ok ? '인정되어' : '인정되지 않아'} ${josaRo(tail)} 도와 드리겠습니다."`;
         }
         function setCallText(el, script, note) {
-            el.innerHTML = `<span class="call-head">보호자에게 아래 내용을 전화로 말해주세요!</span>${note ? `<span class="call-note">${esc(note)}</span>` : ''}<span class="call-line">${esc(script)}</span>`;
+            el.innerHTML = `<span class="call-head">보호자에게 아래 내용을 전화로 말해주세요!</span><span class="call-line">${esc(script)}</span>`;
+            // 설명 문구는 [했어요] 버튼 왼쪽에
+            const box = el.parentElement; let n = box.querySelector(':scope > .call-note');
+            if (!n) { n = document.createElement('span'); n.className = 'call-note'; box.insertBefore(n, box.querySelector(':scope > button')); }
+            n.textContent = note || '';
         }
         function formScript() {
             const name = document.getElementById('sp-name').value.trim(), to = getDT('sp-to');
@@ -1625,8 +1632,8 @@
                 case 'U_EARLY':  return callScript(name, '조퇴', false, '무단 조퇴');
                 case 'R_ABSENT': return callScript(name, '결석', true, `${whenText(to)}까지 오는 것`);
                 case 'U_ABSENT': return callScript(name, '결석', false, '무단 결석');
-                case 'R_EA':     return callScript(name, '조퇴/결석', true, '사유 조퇴/결석');
-                case 'U_EA':     return callScript(name, '조퇴/결석', false, '무단 조퇴/결석');
+                case 'R_EA':     return callScript(name, eaWord(name), true, '사유 ' + eaWord(name));
+                case 'U_EA':     return callScript(name, eaWord(name), false, '무단 ' + eaWord(name));
             }
             return '';
         }
@@ -1905,9 +1912,28 @@
             normalizeSpecials(); pruneSpecials();
         }
         // 회원 이름을 바꾸면 그 이름으로 묶인 출결 처리 등록도 새 이름으로
+        // 오늘 출석 통과 기록: { date: 'YYYY-MM-DD', names: { 이름: 'HH:MM' } }
+        function passDay() { const d = new Date(Date.now() - 2 * 3600 * 1000); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+        function passLog() {
+            const today = passDay();   // 새벽 2시가 지나면 전날 기록은 버림
+            let log; try { log = JSON.parse(store.get('passLog_v1') || 'null'); } catch (e) { log = null; }
+            if (!log || log.date !== today) log = { date: today, names: {} };
+            return log;
+        }
+        function markPassed(name) {
+            if (!name || isEmptyName(name)) return;
+            const n = nowStr(), t = n.slice(11);
+            if (t < '08:00') return;                       // 오전 8시 이후 통과만
+            const log = passLog(); if (!log.names[name]) log.names[name] = t;   // 그날 기록만 저장 (쌓이지 않음)
+            store.set('passLog_v1', JSON.stringify(log));
+        }
+        function passedToday(name) { return !!passLog().names[name]; }
+        // 대사에 쓸 조퇴/결석: 오늘 한 번이라도 출석을 통과했으면 조퇴, 아니면 결석
+        function eaWord(name) { return passedToday(name) ? '조퇴' : '결석'; }
         function renameMemberLinks(oldName, newName) {
             if (!oldName || oldName === newName || isEmptyName(oldName)) return;
             specialExceptions.forEach(sp => { if (sp.name === oldName) sp.name = newName; });
+            const log = passLog(); if (log.names[oldName]) { log.names[newName] = log.names[oldName]; delete log.names[oldName]; store.set('passLog_v1', JSON.stringify(log)); }
             const f = document.getElementById('sp-name'); if (f && f.value.trim() === oldName) f.value = newName;
         }
         function saveData() { 
@@ -2129,6 +2155,7 @@
             const n = nowStr();
             specialExceptions = specialExceptions.filter(sp => !(sp.name === data.name && (sp.stage || !sp.from || sp.from <= n)));   // 앞으로의 예약은 남김
             data.state = data.state === 1 ? 0 : 1;
+            if (data.state === 1) markPassed(data.name);
             data.penaltyInfo = null;
             saveData(); 
             refreshVisuals(); 
@@ -3359,7 +3386,8 @@
                 settings: {
                     spMode: spMode,
                     allAttendMode: allAttendMode ? { day: new Date().toDateString(), since: allAttendSince } : null,
-                    lastActivePeriod: store.get('last_active_period')
+                    lastActivePeriod: store.get('last_active_period'),
+                    passLog: passLog()        // 오늘(새벽 2시 기준) 출석 통과 기록만. 지난 날 것은 들어가지 않음
                 }
             };
             const json = JSON.stringify(data, null, 2);
@@ -3402,6 +3430,10 @@
                             else allAttendMode = false;
                             saveAllAttend(); updateAllAttendBtn();
                             if (st.lastActivePeriod != null) store.set('last_active_period', st.lastActivePeriod);
+                            if (st.passLog && st.passLog.date === passDay() && st.passLog.names) {   // 같은 날 기록이면 합쳐서 이어감
+                                const cur = passLog(); Object.entries(st.passLog.names).forEach(([n, t]) => { if (!cur.names[n] || t < cur.names[n]) cur.names[n] = t; });
+                                store.set('passLog_v1', JSON.stringify(cur));
+                            }
                             saveData(); 
                             renderSeats();
                             updateSidebarList();
