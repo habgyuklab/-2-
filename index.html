@@ -1596,7 +1596,9 @@
             document.getElementById('sp-to').classList.toggle('off', noDates);
             document.getElementById('sp-step').classList.remove('locked');
             const now = new Date(), base = SP_KINDS[type].base;
-            const dayOnly = type === 'R_ABSENT' || type === 'U_ABSENT';   // 결석은 하루 단위
+            const nm = document.getElementById('sp-name').value.trim();
+            // 결석은 하루 단위 (아예 안 온다고 하심도 오늘 출석 기록이 없으면 결석 → 하루 단위)
+            const dayOnly = type === 'R_ABSENT' || type === 'U_ABSENT' || ((type === 'R_EA' || type === 'U_EA') && eaWord(nm) === '결석');
             ['sp-from', 'sp-to'].forEach(id => { document.getElementById(id).dataset.dayonly = dayOnly ? '1' : ''; });
             if (dayOnly) {
                 const t = dateParts(now, false), today = { y: t.y, m: t.m, d: t.d };
