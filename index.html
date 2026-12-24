@@ -1322,7 +1322,7 @@
             document.querySelectorAll('#fu-valid button').forEach(b => b.classList.toggle('on', b.dataset.v === sp.valid));
             const ext = askValid && sp.valid === 'yes' ? extendTarget(sp) : null;
             document.getElementById('fu-extend').hidden = !ext;
-            if (ext) document.getElementById('fu-extend-q').textContent = ext.ea ? `시간이 늦어 더 이상 연장할 수 없습니다. 보호자에게 '시간이 늦어 사유조퇴/결석으로 도와 드리겠습니다'라고 말씀 주세요.` : `보호자에게 '${ext.label}까지 등원으로 도와드리겠습니다'라고 말씀 드렸나요?`;
+            if (ext) document.getElementById('fu-extend-q').textContent = ext.ea ? `시간이 늦어 더 이상 연장할 수 없습니다. 보호자에게 '시간이 늦어 사유조퇴/결석으로 도와 드리겠습니다'라고 말씀 주세요.` : `이 회원님은 ${ext.pname} 시작할 때 다시 출석을 진행하겠습니다. 보호자에게 '${ext.pname} 시작 전까지 등원으로 도와 드리겠습니다'라고 말씀 주세요!`;
             document.getElementById('fu-call').hidden = sp.answer !== 'no' || mode === 'came' || (askValid && sp.valid !== 'no');
             document.querySelectorAll('#sp-follow .fu-ans button[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === sp.answer));
         }
@@ -1370,7 +1370,7 @@
             while (k < PERIODS.length && !attends(k)) k++;                   // 입실안함 교시는 건너뜀
             if (k >= PERIODS.length) return { ea: true };                    // 남은 교시 없음 → 사유조퇴/결석으로
             const st = d ? cellAt(d, dow, k, day).s : PERIODS[k].start;      // 그 회원의 그 교시 시작 시각
-            return { to: `${day} ${st}`, label: `${PERIODS[k].name} 시작 전` };
+            return { to: `${day} ${st}`, label: `${PERIODS[k].name} 시작 전`, pname: PERIODS[k].name };
         }
         function fuValid(v) {
             const sp = fuSp(); if (!sp) return;
@@ -2106,12 +2106,14 @@
             
             const newDayStr = now.toDateString();
             if (newDayStr !== currentDayStr) {
-                autoBackupSlot(new Date(now.getTime() - 60000), '24');   // 자정: 하루 초기화 전에 그날 데이터 저장
+                autoBackupSlot(new Date(now.getTime() - 60000), `${PERIODS[PERIODS.length - 1].name}끝_24시00분`);   // 자정(마지막 교시 끝): 하루 초기화 전에 그날 데이터 저장
                 resetDailyData();
                 currentDayStr = newDayStr;
             }
 
-            if (now.getHours() >= 1) autoBackupSlot(now, String(now.getHours()));   // 매시간 정각 자동 백업 (자정은 위에서 '24시'로)
+            // 매 교시가 끝날 때 자동 백업 (마지막 교시 24:00은 위의 자정 백업). 켜기 전에 끝난 교시는 가장 최근 것 한 번만
+            { let p = -1; for (let i = 0; i < PERIODS.length; i++) if (PERIODS[i].end !== '24:00' && PERIODS[i].end <= currentHM) p = i;
+              if (p >= 0) autoBackupSlot(now, `${PERIODS[p].name}끝_${+PERIODS[p].end.slice(0, 2)}시${PERIODS[p].end.slice(3)}분`); }
 
             if (!practiceMode && currentHM >= '02:00' && store.get('lastDay_v1') !== now.toDateString()) newDayCheck();
             if (pruneSpecials()) saveData();
@@ -3323,7 +3325,7 @@
             const json = JSON.stringify(data, null, 2);
             const blob = new Blob([json], { type: 'application/json' });
             const d = when || new Date();
-            const timeStr = hour ? `${+hour}시` : `${d.getHours()}시${String(d.getMinutes()).padStart(2, '0')}분`;
+            const timeStr = hour ? String(hour) : `${d.getHours()}시${String(d.getMinutes()).padStart(2, '0')}분`;
             const fname = `합격랩_${d.getFullYear()}년${d.getMonth() + 1}월${d.getDate()}일_${timeStr}_저장데이터.json`;
             const ok = await saveFile(fname, blob);
             if (isAuto) showToast(ok ? `💾 자동 백업 완료: ${fname}` : '자동 백업 파일이 저장되지 않았습니다.');
