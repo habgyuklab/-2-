@@ -1657,7 +1657,7 @@
         const eaNote = (label, word, from, to) => word === '조퇴' ? earlyNote(label, from) : periodNote(label, from, to);
         let scriptFuture = false;   // 시작이 미래인 예약이면 '하신다고 하셨는데'
         function callScript(name, form, ok, tail, note) {
-            return `"안녕하세요, 합격랩 총무입니다. ${name || '○○○'} 회원님께서 ${josaEul(form)} ${scriptFuture ? '하신다고 하셨는데' : '하셨는데'} 사유가 ${ok ? '인정되어' : '인정되지 않아'} ${josaRo(tail)} 도와 드리겠습니다.${note || ''}"`;
+            return `"안녕하세요, 합격랩 총무입니다. ${name || '○○○'} 회원님께서 ${josaEul(form)} ${scriptFuture ? '하신다고 하셨는데요.' : '하셨는데요.'} 사유가 ${ok ? '인정되어' : '인정되지 않아'} ${josaRo(tail)} 도와 드리겠습니다.${note || ''}"`;
         }
         const CALL_HEAD = "보호자에게 아래 내용을 전화로 말해주세요!<small class=\"call-sub\">(전화 안 받으면 '복사'를 눌러서 카톡으로 전송해주세요.)</small>";
         // 대사 복사 (따옴표는 빼고)
