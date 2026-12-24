@@ -598,6 +598,11 @@
         #schedule-modal .schedule-table th .day-copy option { color: #212529; background: #ffffff; }
         body.capture-mode #schedule-modal .day-copy, body.capture-mode #schedule-modal .tt-warn { display: none !important; }
         @media print { #schedule-modal .day-copy, #schedule-modal .tt-warn { display: none !important; } }
+        .sp-confirm.call .call-line { display: flex; align-items: center; gap: 8px; }
+        .sp-confirm.call .call-text { flex: 1; }
+        .sp-confirm.call .call-copy { flex: none; padding: 6px 12px; border: 2px solid #f76707; border-radius: 8px; background: #ffffff; color: #e8590c; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+        .sp-confirm.call .call-copy:active { background: #fff4e6; }
+        .sp-confirm.call .call-head { line-height: 1.4; }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -1518,7 +1523,7 @@
                 // 연락 주심 → 지각/조퇴/결석을 고르고, 사유가 합당한지에 따라 사유/무단으로
                 box.innerHTML = [['LATE', '지각', ''], ['EARLY', '조퇴', ''], ['ABSENT', '결석', '(내일 지각/조퇴 예약 가능)']].map(([b, t, sub]) => `<button type="button" data-base="${b}" onclick="selectSpBase('${b}')">${t}${sub ? `<small class="sp-sub">${sub}</small>` : ''}</button>`).join('') + '<span class="sp-word">해당하며</span>';
             } else {
-                box.innerHTML = '<span class="sp-word">연락을 해보니</span>'
+                box.innerHTML = '<span class="sp-word">전화를 해보니</span>'
                     + `<button type="button" data-pick="late" style="--c:${SP_KINDS.U_LATE.color}" onclick="selectSpUnplanned('late')">늦게라도 온다고 하심</button>`
                     + `<button type="button" data-pick="none" style="--c:#343a40" onclick="selectSpUnplanned('none')">아예 안 온다고 하심</button>`;
             }
@@ -1624,8 +1629,18 @@
         function callScript(name, form, ok, tail) {
             return `"${name || '○○○'} 회원님께서 ${josaEul(form)} 하셨는데 사유가 ${ok ? '인정되어' : '인정되지 않아'} ${josaRo(tail)} 도와 드리겠습니다."`;
         }
+        const CALL_HEAD = "보호자에게 아래 내용을 전화로 말해주세요!(전화 안 받으면 '복사'를 눌러서 카톡으로 전송해주세요.)";
+        // 대사 복사 (따옴표는 빼고)
+        async function copyCallLine(btn) {
+            const text = btn.parentElement.querySelector('.call-text').textContent.replace(/^"|"$/g, '');
+            let ok = false;
+            try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+            if (!ok) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); }
+            showToast(ok ? '대사를 복사했어요. 카톡에 붙여넣기 하세요.' : '복사가 안 됐어요. 대사를 길게 눌러 직접 복사해주세요.');
+            if (ok) { btn.textContent = '복사됨'; setTimeout(() => { btn.textContent = '복사'; }, 1500); }
+        }
         function setCallText(el, script, note) {
-            el.innerHTML = `<span class="call-head">보호자에게 아래 내용을 전화로 말해주세요!</span><span class="call-line">${esc(script)}</span>`;
+            el.innerHTML = `<span class="call-head">${CALL_HEAD}</span><span class="call-line"><span class="call-text">${esc(script)}</span><button type="button" class="call-copy" onclick="copyCallLine(this)">복사</button></span>`;
             // 설명 문구는 [했어요] 버튼 왼쪽에
             const box = el.parentElement; let n = box.querySelector(':scope > .call-note');
             if (!n) { n = document.createElement('span'); n.className = 'call-note'; box.insertBefore(n, box.querySelector(':scope > button')); }
@@ -1652,7 +1667,7 @@
             const done = document.getElementById('sp-done'), detail = document.getElementById('sp-detail');
             document.getElementById('sp-submit').disabled = !spType;
             const ask = document.getElementById('sp-ask');
-            if (spType) setCallText(ask, formScript()); else ask.innerHTML = '<span class="call-head">보호자에게 아래 내용을 전화로 말해주세요!</span>';
+            if (spType) setCallText(ask, formScript()); else ask.innerHTML = `<span class="call-head">${CALL_HEAD}</span>`;
             if (!spType) { done.textContent = ''; detail.textContent = ''; return; }
             // 조퇴/결석은 오늘 출석 통과 여부로 하나만: 사유조퇴합니다. / 무단결석합니다.
             const nm = document.getElementById('sp-name').value.trim();
