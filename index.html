@@ -1544,7 +1544,7 @@
             document.getElementById('sp-valid').hidden = true;
             if (yes) {
                 // 연락 주심 → 지각/조퇴/결석을 고르고, 사유가 합당한지에 따라 사유/무단으로
-                box.innerHTML = [['LATE', '지각', ''], ['OUT', '외출', ''], ['EARLY', '조퇴', ''], ['ABSENT', '결석', '']].map(([b, t, sub]) => `<button type="button" data-base="${b}" onclick="selectSpBase('${b}')">${t}${sub ? `<small class="sp-sub">${sub}</small>` : ''}</button>`).join('') + '<span class="sp-word">해당하며</span>';
+                box.innerHTML = [['LATE', '지각', '(늦게 옴)'], ['OUT', '외출', '(나갔다 옴)'], ['EARLY', '조퇴', '(나가서 안 옴)'], ['ABSENT', '결석', '(아예 안 옴)']].map(([b, t, sub]) => `<button type="button" data-base="${b}" onclick="selectSpBase('${b}')">${t}${sub ? `<small class="sp-sub">${sub}</small>` : ''}</button>`).join('') + '<span class="sp-word">해당하며</span>';
             } else {
                 box.innerHTML = '<span class="sp-word">전화를 해보니</span>'
                     + `<button type="button" data-pick="late" style="--c:${SP_KINDS.U_LATE.color}" onclick="selectSpUnplanned('late')">늦게라도 온다고 하심</button>`
