@@ -1505,8 +1505,9 @@
             } else if (base === 'EARLY') { // 까지 = 그날 자정, 부터만 입력
                 setDT('sp-to', { ...dateParts(now, false), h: '24', mi: '00' }); lockDT('sp-to', true);
                 setDT('sp-from', dateParts(now, false)); lockDT('sp-from', false);
-            } else {                       // 결석: 자동 입력 없음
-                setDT('sp-from', {}); setDT('sp-to', {}); lockDT('sp-from', false); lockDT('sp-to', false);
+            } else {                       // 사유결석: 부터는 '지금부터', 까지는 오늘 날짜로 채워 두고 둘 다 고칠 수 있음
+                setDT('sp-from', { y: 'now', m: 'now', d: 'now', h: 'now', mi: 'now' }); lockDT('sp-from', false);
+                setDT('sp-to', dateParts(now, false)); lockDT('sp-to', false);
             }
             updateSpSummary();
         }
