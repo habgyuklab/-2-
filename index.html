@@ -607,6 +607,7 @@
         body.capture-mode #schedule-modal .schedule-table thead th br { display: none !important; }
         body.capture-mode #schedule-modal .schedule-table thead th { vertical-align: middle !important; }
         @media print { #schedule-modal .schedule-table thead th br { display: none !important; } #schedule-modal .schedule-table thead th { vertical-align: middle !important; } }
+        .sp-confirm.call .call-text { white-space: pre-line; }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -1639,7 +1640,8 @@
             if (!dt) return '';
             const [d, t] = dt.split(' '), [y, mo, dd] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number);
             const day = d === nowStr().slice(0, 10) ? '오늘' : `${y}년 ${mo}월 ${dd}일`;
-            if (h === 24 || (h === 0 && mi === 0)) return `${day} 자정`;
+            if (h === 24) return `${day} 자정`;                 // 그날이 끝나는 밤 12시
+            if (h === 0) return `${day} 0시${mi ? ` ${mi}분` : ''}`;   // 그날이 시작하는 0시
             const ap = h < 12 ? '오전' : h === 12 ? '낮' : '오후', hh = h % 12 === 0 ? 12 : h % 12;   // 12시는 '낮 12시'
             return `${day} ${ap} ${hh}시${mi ? ` ${mi}분` : ''}`;
         }
@@ -1648,6 +1650,11 @@
         const krTime = (dt) => krDT(dt).replace(/^(\d+년 \d+월 \d+일|오늘) /, '');
         function periodNote(label, from, to) {
             if (!from || !to) return '';
+            if (from !== 'NOW' && from.endsWith(' 00:00') && to.endsWith(' 24:00')) {
+                const lab = label.replace(/^(사유|무단) /, '');
+                return from.slice(0, 10) === to.slice(0, 10) ? ` (${lab} 기간 : ${krDT(from).replace(/ 0시$/, '')} 하루 종일)`
+                                                             : ` (${lab} 기간 : ${krDT(from).replace(/ 0시$/, '')}부터 ${krDT(to).replace(/ 자정$/, '')}까지 하루 종일)`;
+            }
             const a = from === 'NOW' ? '지금' : krDT(from);
             const sameDay = from !== 'NOW' && from.slice(0, 10) === to.slice(0, 10);
             return ` (${label.replace(/^(사유|무단) /, '')} 기간 : ${a}부터 ${sameDay ? krTime(to) : krDT(to)}까지)`;
@@ -1661,10 +1668,10 @@
             const [y, m] = thisMonth(), ids = (removeIds || []).map(String);
             const removed = getPenalties(seatId).filter(p => p.year === y && p.month === m && ids.includes(String(p.id))).reduce((a, p) => a + p.score, 0);
             const total = getMonthScore(seatId, y, m) - removed + add;
-            if (add > 0) return ` 이에 따라 벌점 ${add}점이 ${scriptFuture ? '부과될 예정입니다' : '부과됩니다'}(이번 달 누적 ${total}점).`;
-            return removed ? ` 이에 따라 추가 벌점은 없습니다(이번 달 누적 ${total}점).` : ` 벌점은 부과되지 않습니다(이번 달 누적 ${total}점).`;
+            if (add > 0) return `\n\n이에 따라 벌점 ${add}점이 ${scriptFuture ? '부과될 예정임을' : '부과됨을'} 안내드립니다(이번 달 누적 ${total}점).`;
+            return removed ? `\n\n이에 따라 추가 벌점은 없음을 안내드립니다(이번 달 누적 ${total}점).` : `\n\n벌점은 부과되지 않음을 안내드립니다(이번 달 누적 ${total}점).`;
         }
-        function noAddNote(seatId) { if (!seatId || !seatsData[seatId]) return ''; const [y, m] = thisMonth(); return ` 추가 벌점은 없습니다(이번 달 누적 ${getMonthScore(seatId, y, m)}점).`; }
+        function noAddNote(seatId) { if (!seatId || !seatsData[seatId]) return ''; const [y, m] = thisMonth(); return `\n\n추가 벌점은 없음을 안내드립니다(이번 달 누적 ${getMonthScore(seatId, y, m)}점).`; }
         const ruleScore = (fixed) => { const rr = penaltyReasons.find(p => p.fixed === fixed); return rr ? rr.score : 0; };
         const earlyNote = (label, from) => from ? ` (조퇴 시각 : ${from === 'NOW' ? '지금' : krDT(from)})` : '';
         // 조퇴는 조퇴 시각만, 결석은 기간
