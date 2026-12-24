@@ -604,6 +604,9 @@
         .sp-confirm.call .call-copy:active { background: #fff4e6; }
         .sp-confirm.call .call-head { line-height: 1.4; }
         .sp-confirm.call .call-sub { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: #495057; }
+        body.capture-mode #schedule-modal .schedule-table thead th br { display: none !important; }
+        body.capture-mode #schedule-modal .schedule-table thead th { vertical-align: middle !important; }
+        @media print { #schedule-modal .schedule-table thead th br { display: none !important; } #schedule-modal .schedule-table thead th { vertical-align: middle !important; } }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -1338,7 +1341,10 @@
                 : `무단지각 · ${showT((sp.countUntil || sp.to).slice(11))}까지 ${sp.countUntil ? '기다림' : '오기로 함'}`;
             document.getElementById('fu-q').textContent = mode === 'came' ? '출석했나요?' : first ? '약속한 시간까지 왔나요?' : '아직도 안 왔나요?';
             document.querySelector('#sp-follow .fu-ans button[data-a="no"]').hidden = mode === 'came';
-            setCallText(document.getElementById('fu-call-q'), callScript(sp.name, '지각', false, '무단 ' + eaWord(sp.name)));
+            const ew2 = eaWord(sp.name), note2 = eaNote('무단 ' + ew2, ew2, 'NOW', nowStr().slice(0, 10) + ' 24:00');
+            setCallText(document.getElementById('fu-call-q'), sp.kind === 'R_LATE'
+                ? `"안녕하세요, 합격랩 총무입니다. ${sp.name} 회원님께서 약속한 시간이 많이 지났음에도 오지 않아 ${josaRo('무단 ' + ew2)} 도와 드리겠습니다.${note2}"`
+                : callScript(sp.name, '지각', false, '무단 ' + ew2, note2));
             // 사유지각이 약속 시간을 넘김 → '안 옴'이면 먼저 '합당한 사유로 더 늦게 오게 되었나요?'
             const askValid = sp.answer === 'no' && ((first && sp.kind === 'R_LATE') || (mode === 'still' && sp.kind === 'U_LATE' && sp.stage === 'ended'));
             document.getElementById('fu-valid').hidden = !askValid;
@@ -1346,7 +1352,7 @@
             const ext = askValid && sp.valid === 'yes' ? extendTarget(sp) : null;
             document.getElementById('fu-extend').hidden = !ext;
             if (ext) setCallText(document.getElementById('fu-extend-q'),
-                ext.ea ? callScript(sp.name, '지각', true, '시간이 늦어 사유 ' + eaWord(sp.name)) : callScript(sp.name, '지각', true, `${ext.pname} 시작 전(${showT(ext.to.slice(11))})까지 오는 것`),
+                ext.ea ? callScript(sp.name, '지각', true, '시간이 늦어 사유 ' + eaWord(sp.name), eaNote('사유 ' + eaWord(sp.name), eaWord(sp.name), 'NOW', nowStr().slice(0, 10) + ' 24:00')) : callScript(sp.name, '지각', true, '사유 지각', arriveNote('사유 지각', ext.to)),
                 ext.ea ? '시간이 늦어 더 이상 연장할 수 없습니다.' : `이 회원님은 ${ext.pname} 시작할 때 다시 출석을 진행합니다.`);
             document.getElementById('fu-call').hidden = sp.answer !== 'no' || mode === 'came' || (askValid && sp.valid !== 'no');
             document.querySelectorAll('#sp-follow .fu-ans button[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === sp.answer));
@@ -1627,8 +1633,31 @@
             const tt = t === '24:00' ? '자정' : showT(t);
             return d === today ? tt : `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 ${tt}`;
         }
-        function callScript(name, form, ok, tail) {
-            return `"안녕하세요, 합격랩 총무입니다. ${name || '○○○'} 회원님께서 ${josaEul(form)} 하셨는데 사유가 ${ok ? '인정되어' : '인정되지 않아'} ${josaRo(tail)} 도와 드리겠습니다."`;
+        // '2026-12-24 15:10' → '2026년 12월 24일 오후 3시 10분' (24:00 → 자정)
+        function krDT(dt) {
+            if (!dt) return '';
+            const [d, t] = dt.split(' '), [y, mo, dd] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number);
+            const day = `${y}년 ${mo}월 ${dd}일`;
+            if (h === 24 || (h === 0 && mi === 0)) return `${day} 자정`;
+            const ap = h < 12 ? '오전' : h === 12 ? '낮' : '오후', hh = h % 12 === 0 ? 12 : h % 12;   // 12시는 '낮 12시'
+            return `${day} ${ap} ${hh}시${mi ? ` ${mi}분` : ''}`;
+        }
+        // 대사 끝 괄호: 몇 시까지 오는 지각 → (사유 지각 : …까지 입실), 기간 → (무단 결석 기간 : …부터 …까지)
+        // from 이 'NOW' 이면 '지금부터', 같은 날이면 뒤 날짜는 줄임
+        const krTime = (dt) => krDT(dt).replace(/^\d+년 \d+월 \d+일 /, '');
+        function periodNote(label, from, to) {
+            if (!from || !to) return '';
+            const a = from === 'NOW' ? '지금' : krDT(from);
+            const sameDay = from !== 'NOW' && from.slice(0, 10) === to.slice(0, 10);
+            return ` (${label} 기간 : ${a}부터 ${sameDay ? krTime(to) : krDT(to)}까지)`;
+        }
+        const arriveNote = (label, to) => to ? ` (${label} : ${krDT(to)}까지 입실)` : '';
+        const earlyNote = (label, from) => from ? ` (${label} : ${from === 'NOW' ? '지금' : krDT(from)} 조퇴)` : '';
+        // 조퇴는 조퇴 시각만, 결석은 기간
+        const eaNote = (label, word, from, to) => word === '조퇴' ? earlyNote(label, from) : periodNote(label, from, to);
+        let scriptFuture = false;   // 시작이 미래인 예약이면 '하신다고 하셨는데'
+        function callScript(name, form, ok, tail, note) {
+            return `"안녕하세요, 합격랩 총무입니다. ${name || '○○○'} 회원님께서 ${josaEul(form)} ${scriptFuture ? '하신다고 하셨는데' : '하셨는데'} 사유가 ${ok ? '인정되어' : '인정되지 않아'} ${josaRo(tail)} 도와 드리겠습니다.${note || ''}"`;
         }
         const CALL_HEAD = "보호자에게 아래 내용을 전화로 말해주세요!<small class=\"call-sub\">(전화 안 받으면 '복사'를 눌러서 카톡으로 전송해주세요.)</small>";
         // 대사 복사 (따옴표는 빼고)
@@ -1649,15 +1678,22 @@
         }
         function formScript() {
             const name = document.getElementById('sp-name').value.trim(), to = getDT('sp-to');
+            const fb = document.getElementById('sp-from'), isNow = ['h', 'mi'].some(c => fb.querySelector('.' + c).value === 'now');
+            const from = isNow ? 'NOW' : getDT('sp-from');
+            const ew = eaWord(name);
+            scriptFuture = from && from !== 'NOW' && from > nowStr();
+            try { return formScript0(name, from, to, ew); } finally { scriptFuture = false; }
+        }
+        function formScript0(name, from, to, ew) {
             switch (spType) {
-                case 'R_LATE':   return callScript(name, '지각', true, `${whenText(to)}까지 오는 것`);
-                case 'U_LATE':   return callScript(name, '지각', false, '무단 지각');
-                case 'R_EARLY':  return callScript(name, '조퇴', true, '사유 조퇴');
-                case 'U_EARLY':  return callScript(name, '조퇴', false, '무단 조퇴');
-                case 'R_ABSENT': return callScript(name, '결석', true, `${whenText(to)}까지 오는 것`);
-                case 'U_ABSENT': return callScript(name, '결석', false, '무단 결석');
-                case 'R_EA':     return callScript(name, eaWord(name), true, '사유 ' + eaWord(name));
-                case 'U_EA':     return callScript(name, eaWord(name), false, '무단 ' + eaWord(name));
+                case 'R_LATE':   return callScript(name, '지각', true, '사유 지각', arriveNote('사유 지각', to));
+                case 'U_LATE':   return callScript(name, '지각', false, '무단 지각', arriveNote('무단 지각', to));
+                case 'R_EARLY':  return callScript(name, '조퇴', true, '사유 조퇴', earlyNote('사유 조퇴', from));
+                case 'U_EARLY':  return callScript(name, '조퇴', false, '무단 조퇴', earlyNote('무단 조퇴', from));
+                case 'R_ABSENT': return callScript(name, '결석', true, '사유 결석', periodNote('사유 결석', from, to));
+                case 'U_ABSENT': return callScript(name, '결석', false, '무단 결석', periodNote('무단 결석', from, to));
+                case 'R_EA':     return callScript(name, ew, true, '사유 ' + ew, eaNote('사유 ' + ew, ew, from, to));
+                case 'U_EA':     return callScript(name, ew, false, '무단 ' + ew, eaNote('무단 ' + ew, ew, from, to));
             }
             return '';
         }
