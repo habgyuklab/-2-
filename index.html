@@ -621,6 +621,11 @@
         @media print { #schedule-modal .schedule-table { opacity: 1 !important; filter: none !important; } }
         #tt-step-hint { color: #e8590c; font-weight: 700; }
         .btn-preset.btn-self { background: #fff; color: #212529; border: 1px solid #adb5bd; }
+        /* 벌점 순위: 달 고르기 */
+        .rank-tools .rank-month { display: inline-flex; align-items: center; gap: 4px; }
+        .rank-tools .rank-month select { font: inherit; font-size: 13px; font-weight: 700; color: #212529; padding: 5px 6px; border: 1px solid #ced4da; border-radius: 6px; background: #fff; }
+        .rank-tools .rank-arrow { padding: 5px 8px !important; }
+        .rank-tools .rank-arrow:disabled { background: #dee2e6 !important; cursor: default; }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -782,9 +787,9 @@
                     <div id="pen-body"></div>
                 </div>
                 <div class="sidebar-content" id="rank-view" style="display:none;">
-                    <div class="rank-tools"><span id="rank-sub"></span><button type="button" onclick="downloadRankText()">메모장 다운</button></div>
+                    <div class="rank-tools"><span class="rank-month"><button type="button" class="rank-arrow" onclick="shiftRankMonth(-1)">◀</button><select id="rank-month" onchange="pickRankMonth(this.value)"></select><button type="button" class="rank-arrow" onclick="shiftRankMonth(1)">▶</button></span><span id="rank-sub"></span><button type="button" onclick="downloadRankText()">메모장 다운</button></div>
                     <table class="status-table">
-                        <thead><tr><th style="width: 14%">등수</th><th style="width: 26%">이름</th><th style="width: 18%">상태</th><th style="width: 20%">이번 달</th><th style="width: 22%">내역</th></tr></thead>
+                        <thead><tr><th style="width: 14%">등수</th><th style="width: 26%">이름</th><th style="width: 18%">상태</th><th style="width: 20%" id="rank-col">이번 달</th><th style="width: 22%">내역</th></tr></thead>
                         <tbody id="rank-tbody"></tbody>
                     </table>
                     <div id="rank-pager"></div>
@@ -1310,7 +1315,7 @@
         const pad2 = (n) => String(n).padStart(2, '0');
         function dtStr(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
         function nowStr() { return dtStr(new Date()); }
-        function showT(t) { return t === '24:00' ? '자정(밤 12:00)' : t; }
+        function showT(t) { return t === '24:00' ? '밤 12시' : t; }
         function shortDT(v) { const [d, t] = v.split(' '); const [, mo, da] = d.split('-'); return `${+mo}/${+da} ${showT(t)}`; }
         function fmtRange(from, to) {
             return from.slice(0, 10) === to.slice(0, 10) ? `${shortDT(from)} ~ ${showT(to.slice(11))}` : `${shortDT(from)} ~ ${shortDT(to)}`;
@@ -1510,6 +1515,8 @@
             if (a >= '18:00' && a < '19:10') return '저녁시간';
             return '';
         }
+        // 시 표시: 오전 8시 … 낮 12시, 오후 1시 … 오후 11시, 밤 12시(24시)
+        function krHour(h) { return h === 24 ? '밤 12시' : h < 12 ? `오전 ${h}시` : h === 12 ? '낮 12시' : `오후 ${h - 12}시`; }
         function updMinLabels(box) {
             const h = box.querySelector('.h').value, ok = /^\d\d$/.test(h) && h !== '24';
             box.querySelectorAll('.mi option').forEach(o => { if (!/^\d\d$/.test(o.value)) return; const l = ok ? periodLabelAt(`${h}:${o.value}`) : ''; o.textContent = `${o.value}분${l ? `(${l})` : ''}`; });
@@ -1524,7 +1531,7 @@
             box.innerHTML = `<select class="y" aria-label="${word} 연도">${opt('년', [y, y + 1].map(String), '년')}</select>`
                 + `<select class="m" aria-label="${word} 월">${opt('월', Array.from({ length: 12 }, (_, i) => pad2(i + 1)), '월')}</select>`
                 + `<select class="d" aria-label="${word} 일"></select>`
-                + `<select class="h" aria-label="${word} 시"><option value="">시</option>${NOW}${Array.from({ length: 16 }, (_, i) => pad2(i + 8)).map(v => { const l = hourLabel(v); return `<option value="${v}">${+v}시${l ? `(${l})` : ''}</option>`; }).join('')}${withLast ? '<option value="24">자정</option>' : ''}</select>`
+                + `<select class="h" aria-label="${word} 시"><option value="">시</option>${NOW}${Array.from({ length: 16 }, (_, i) => pad2(i + 8)).map(v => { const l = hourLabel(v); return `<option value="${v}">${krHour(+v)}${l ? `(${l})` : ''}</option>`; }).join('')}${withLast ? '<option value="24">밤 12시</option>' : ''}</select>`
                 + `<select class="mi" aria-label="${word} 분"><option value="">분</option>${NOW}${mins.map(v => `<option value="${v}">${v}분</option>`).join('')}</select><span>${word}</span>`;
             const fillDays = () => {
                 const t = new Date(), rv = (c, cur) => { const v = box.querySelector('.' + c).value; return v === 'now' ? cur : v; };
@@ -1731,7 +1738,7 @@
         function whenText(dt) {
             if (!dt) return '정한 시간';
             const [d, t] = dt.split(' '), today = nowStr().slice(0, 10);
-            const tt = t === '24:00' ? '자정' : showT(t);
+            const tt = t === '24:00' ? '밤 12시' : showT(t);
             return d === today ? tt : `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일 ${tt}`;
         }
         // '2026-12-24 15:10' → '2026년 12월 24일 오후 3시 10분' (24:00 → 자정)
@@ -1739,7 +1746,7 @@
             if (!dt) return '';
             const [d, t] = dt.split(' '), [y, mo, dd] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number);
             const day = d === nowStr().slice(0, 10) ? '오늘' : `${y}년 ${mo}월 ${dd}일`;
-            if (h === 24) return `${day} 자정`;                 // 그날이 끝나는 밤 12시
+            if (h === 24) return `${day} 밤 12시`;              // 그날이 끝나는 밤 12시
             if (h === 0) return `${day} 0시${mi ? ` ${mi}분` : ''}`;   // 그날이 시작하는 0시
             const ap = h < 12 ? '오전' : h === 12 ? '낮' : '오후', hh = h % 12 === 0 ? 12 : h % 12;   // 12시는 '낮 12시'
             return `${day} ${ap} ${hh}시${mi ? ` ${mi}분` : ''}`;
@@ -1752,7 +1759,7 @@
             if (from !== 'NOW' && from.endsWith(' 00:00') && to.endsWith(' 24:00')) {
                 const lab = label.replace(/^(사유|무단) /, '');
                 return from.slice(0, 10) === to.slice(0, 10) ? ` (${lab} 기간 : ${krDT(from).replace(/ 0시$/, '')} 하루 종일)`
-                                                             : ` (${lab} 기간 : ${krDT(from).replace(/ 0시$/, '')}부터 ${krDT(to).replace(/ 자정$/, '').replace(/^\d+년 /, from.slice(0, 4) === to.slice(0, 4) ? '' : '$&')}까지 ${Math.round((new Date(to.slice(0, 10) + 'T00:00:00') - new Date(from.slice(0, 10) + 'T00:00:00')) / 86400000) + 1}일간)`;
+                                                             : ` (${lab} 기간 : ${krDT(from).replace(/ 0시$/, '')}부터 ${krDT(to).replace(/ 밤 12시$/, '').replace(/^\d+년 /, from.slice(0, 4) === to.slice(0, 4) ? '' : '$&')}까지 ${Math.round((new Date(to.slice(0, 10) + 'T00:00:00') - new Date(from.slice(0, 10) + 'T00:00:00')) / 86400000) + 1}일간)`;
             }
             const a = from === 'NOW' ? '지금' : krDT(from);
             const sameDay = from !== 'NOW' && from.slice(0, 10) === to.slice(0, 10);
@@ -1762,13 +1769,15 @@
         // 약속 시간 안내: 늦어도 …까지 오기로 하셨고, 약속한 시간이 지나면 무단 결석(조퇴)으로 도와 드리게 됨을 안내드립니다.
         const deadlineNote = (to, ew, soft, verb) => to ? ` 늦어도 ${krDT(to)}까지 ${verb || '입실하셔야'} 하며, 이 시간이 지나면 ${josaRo('무단 ' + ew)} ${soft ? '처리될 수 있음을' : '도와 드리게 됨을'} 안내드립니다.` : '';
         // 벌점 안내: 이에 따라 벌점 N점이 부과됩니다(이번 달 누적 M점). remove = 이번 처리로 빠지는 이전 벌점
+        let scriptYM = null;   // 안내 대사에서 누적을 셀 달 (미래 예약이면 그 달)
+        const ymWord = (y, m) => { const [ty, tm] = thisMonth(); return (y === ty && m === tm) ? '이번 달' : (y === ty ? `${m}월` : `${y}년 ${m}월`); };
         function penaltyNote(seatId, add, removeIds) {
             if (!seatId || !seatsData[seatId]) return '';
-            const [y, m] = thisMonth(), ids = (removeIds || []).map(String);
+            const [y, m] = scriptYM || thisMonth(), ids = (removeIds || []).map(String), W = ymWord(y, m);
             const removed = getPenalties(seatId).filter(p => p.year === y && p.month === m && ids.includes(String(p.id))).reduce((a, p) => a + p.score, 0);
             const total = getMonthScore(seatId, y, m) - removed + add;
-            if (add > 0) return `\n\n이에 따라 벌점 ${add}점이 ${scriptFuture ? '부과될 예정임을' : '부과됨을'} 안내드립니다(이번 달 누적 ${total}점).`;
-            return removed ? `\n\n이에 따라 추가 벌점은 없음을 안내드립니다(이번 달 누적 ${total}점).` : `\n\n벌점은 부과되지 않음을 안내드립니다(이번 달 누적 ${total}점).`;
+            if (add > 0) return `\n\n이에 따라 벌점 ${add}점이 ${scriptFuture ? '부과될 예정임을' : '부과됨을'} 안내드립니다(${W} 누적 ${total}점).`;
+            return removed ? `\n\n이에 따라 추가 벌점은 없음을 안내드립니다(${W} 누적 ${total}점).` : `\n\n벌점은 부과되지 않음을 안내드립니다(${W} 누적 ${total}점).`;
         }
         function noAddNote(seatId) { if (!seatId || !seatsData[seatId]) return ''; const [y, m] = thisMonth(); return `\n\n추가 벌점은 없음을 안내드립니다(이번 달 누적 ${getMonthScore(seatId, y, m)}점).`; }
         const ruleScore = (fixed) => { const rr = penaltyReasons.find(p => p.fixed === fixed); return rr ? rr.score : 0; };
@@ -1810,13 +1819,14 @@
             const from = isNow ? 'NOW' : getDT('sp-from');
             const ew = isOut(spType) ? '결석' : eaWord(name);   // 외출 후 안 돌아오면 무단결석
             scriptFuture = from && from !== 'NOW' && from > nowStr();
+            scriptYM = penYM(from);
             let seatId = (spPickedSeat && seatsData[spPickedSeat] && seatsData[spPickedSeat].name === name) ? spPickedSeat : null;
             if (!seatId) { const d = getSeatDataByName(name); if (d) seatId = d.id; }
             try {
                 const base = formScript0(name, from, to, ew);
                 if (!base || !spType) return base;
                 return base.replace(/"$/, penaltyNote(seatId, ruleScore(ruleKeyFor(spType, ew))) + '"');
-            } finally { scriptFuture = false; }
+            } finally { scriptFuture = false; scriptYM = null; }
         }
         function formScript0(name, from, to, ew) {
             switch (spType) {
@@ -2486,7 +2496,7 @@
             const ewR = eaWord(name), kind = SP_KINDS[spType], rule = penaltyReasons.find(p => p.fixed === ruleKeyFor(spType, ewR));
             const score = rule ? rule.score : 0;
             const penName = spType === 'R_EA' ? '사유' + ewR : spType === 'U_EA' ? '무단' + ewR : kind.label;
-            const pen = addPenaltyTo(seatId, penName, score);
+            const pen = addPenaltyTo(seatId, penName, score, from);
 
             specialExceptions.push({
                 id: Date.now(), name, seatId, kind: spType, contact: spContact,
@@ -2499,7 +2509,7 @@
             refreshVisuals();
             updateSidebarList();
             if (rankView) renderRanking();
-            const [y, m] = thisMonth(), total = getMonthScore(seatId, y, m);
+            const y = pen.year, m = pen.month, total = getMonthScore(seatId, y, m);
             await uiAlert(`${score > 0 ? `${name} 회원님께 '${penName}' 벌점 ${score}점이 부과되었습니다.` : `${name} 회원님은 '${penName}'(으)로 처리되었습니다. (벌점 없음)`}\n${m}월 누적: ${total}점 (${getPenaltyStatus(total).status})\n\n출결 문제 있는 회원님들 목록으로 옮겼습니다.`);
             spAutoTick(); // 자동 모드면 다음 지각 회원을 바로 넣음
         }
@@ -2695,13 +2705,15 @@
             const ids = (sp.penaltyIds || [sp.penaltyId]).filter(x => x != null).map(String);
             const list = getPenalties(sp.seatId);
             for (let i = list.length - 1; i >= 0; i--) if (ids.includes(String(list[i].id))) list.splice(i, 1);
-            const pen = addPenaltyTo(sp.seatId, name, score);
+            const pen = addPenaltyTo(sp.seatId, name, score, sp.from);
             sp.penaltyIds = [pen.id]; sp.penaltyId = pen.id; sp.penaltyScore = score;
             return { score, name };
         }
         let lastPenId = 0;   // 같은 순간에 두 개를 붙여도 번호가 겹치지 않게
-        function addPenaltyTo(seatId, reason, score) {
-            const now = new Date(), [y, m] = thisMonth();
+        // 벌점이 속하는 달: 아직 시작 전인 예약이면 시작하는 날의 달, 아니면 이번 달
+        function penYM(at) { return (at && at !== 'NOW' && at > nowStr()) ? [+at.slice(0, 4), +at.slice(5, 7)] : thisMonth(); }
+        function addPenaltyTo(seatId, reason, score, at) {
+            const now = new Date(), [y, m] = penYM(at);
             lastPenId = Math.max(Date.now(), lastPenId + 1);
             const pen = { id: lastPenId, year: y, month: m,
                 date: `${m}/${now.getDate()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`, reason, score };
@@ -2802,10 +2814,10 @@
         }
 
         // --- 벌점 현황 창 (연도/월별) ---
-        function openHistoryModal(id) {
+        function openHistoryModal(id, hy, hm) {
             penaltySeatId = id;
             const ySel = document.getElementById('hm-year'), mSel = document.getElementById('hm-month');
-            const [y, m] = thisMonth();
+            const [y, m] = hy ? [hy, hm] : thisMonth();   // 벌점 순위에서 열면 그 달
             if (!ySel.options.length) {
                 for (let yy = 2024; yy <= y + 1; yy++) ySel.add(new Option(yy, yy));
                 for (let mm = 1; mm <= 12; mm++) mSel.add(new Option(mm, mm));
@@ -2849,12 +2861,35 @@
             document.getElementById('rank-view').style.display = rankView ? '' : 'none';
             document.getElementById('pen-view').style.display = rankView ? 'none' : '';
             document.getElementById('btn-rank-toggle').textContent = rankView ? '← 벌점 주기로' : '벌점 순위 확인';
-            if (rankView) { rankPage = 1; renderRanking(); }
+            if (rankView) { rankPage = 1; rankYM = thisMonth(); renderRanking(); }
             else document.getElementById('pen-title').textContent = '⚖️ 벌점 주기';
         }
         function goRankPage(n) { rankPage = n; renderRanking(); }
+        // 고를 수 있는 달: 2026년 12월부터 이번 달까지 (미리 매긴 다음 달 벌점이 있으면 그 달까지)
+        let rankYM = null;
+        function rankMonths() {
+            let [ey, em] = thisMonth();
+            for (const id in seatsData) (seatsData[id].penalties || []).forEach(p => { if (p.year * 12 + p.month > ey * 12 + em) { ey = p.year; em = p.month; } });
+            const out = [];
+            for (let v = 2026 * 12 + 11; v <= ey * 12 + em - 1; v++) out.push([Math.floor(v / 12), v % 12 + 1]);
+            return out;
+        }
+        function pickRankMonth(v) { const [y, m] = v.split('-').map(Number); rankYM = [y, m]; rankPage = 1; renderRanking(); }
+        function shiftRankMonth(d) {
+            const list = rankMonths(), [y, m] = rankYM || thisMonth();
+            const i = list.findIndex(x => x[0] === y && x[1] === m), j = i + d;
+            if (i < 0 || j < 0 || j >= list.length) return;
+            rankYM = list[j]; rankPage = 1; renderRanking();
+        }
         function renderRanking() {
-            const [y, m] = thisMonth();
+            const list = rankMonths();
+            if (!rankYM || !list.some(x => x[0] === rankYM[0] && x[1] === rankYM[1])) rankYM = list.find(x => x[0] === thisMonth()[0] && x[1] === thisMonth()[1]) || list[list.length - 1];
+            const [y, m] = rankYM;
+            const sel = document.getElementById('rank-month');
+            sel.innerHTML = list.map(([yy, mm]) => `<option value="${yy}-${mm}"${yy === y && mm === m ? ' selected' : ''}>${yy}년 ${mm}월</option>`).join('');
+            const i = list.findIndex(x => x[0] === y && x[1] === m);
+            document.querySelectorAll('.rank-arrow').forEach((b, k) => { b.disabled = k === 0 ? i <= 0 : i >= list.length - 1; });
+            document.getElementById('rank-col').textContent = `${m}월`;
             document.getElementById('pen-title').textContent = `📊 ${m}월 벌점 순위`;
             rankData = [];
             for (const id in seatsData) {
@@ -2867,20 +2902,20 @@
             const pageCount = Math.max(1, Math.ceil(rankData.length / 10));
             if (rankPage > pageCount) rankPage = pageCount;
             if (rankPage < 1) rankPage = 1;
-            document.getElementById('rank-sub').textContent = `${y}년 ${m}월 · 회원 ${rankData.length}명`;
+            document.getElementById('rank-sub').textContent = `회원 ${rankData.length}명`;
             const rows = rankData.slice((rankPage - 1) * 10, rankPage * 10).map(d => `<tr>
                 <td><b>${d.rank}등</b></td><td><b>${esc(d.name)}</b></td>
                 <td><span class="pen-status" style="color:${d.st.color}">${d.st.status}</span></td>
                 <td>${d.score}점</td>
-                <td><button class="action-btn btn-schedule" onclick="openHistoryModal('${d.id}')">내역</button></td></tr>`).join('');
+                <td><button class="action-btn btn-schedule" onclick="openHistoryModal('${d.id}', ${y}, ${m})">내역</button></td></tr>`).join('');
             document.getElementById('rank-tbody').innerHTML = rows || '<tr><td colspan="5" style="padding:20px; color:#999;">등록된 회원이 없습니다</td></tr>';
             renderPager('rank-pager', rankPage, pageCount, rankData.length, 'goRankPage', '명');
         }
         async function downloadRankText() {
-            const [, m] = thisMonth();
-            let t = `[ ${m}월 전회원 벌점 순위 ]\n-------------------------------------------------\n등수\t이름\t상태\t누적벌점\n-------------------------------------------------\n`;
+            const [y, m] = rankYM || thisMonth();
+            let t = `[ ${y}년 ${m}월 전회원 벌점 순위 ]\n-------------------------------------------------\n등수\t이름\t상태\t누적벌점\n-------------------------------------------------\n`;
             t += rankData.length ? rankData.map(d => `${d.rank}등\t${d.name}\t${d.st.status}\t${d.score}점`).join('\n') + '\n' : '등록된 회원이 없습니다.\n';
-            const ok = await saveFile(`${m}월_전회원_벌점순위.txt`, new Blob([t], { type: 'text/plain;charset=utf-8' }));
+            const ok = await saveFile(`${y}년${m}월_전회원_벌점순위.txt`, new Blob([t], { type: 'text/plain;charset=utf-8' }));
             if (!ok) uiAlert('파일이 저장되지 않았습니다.');
         }
 
@@ -3285,7 +3320,7 @@
             td.querySelectorAll('.c-act option').forEach(o => { o.disabled = !!v.ex && !!o.value && !KEEP_ACTS.includes(o.value); });
         }
         const hmShort = (t) => String(t).replace(/^0/, '');
-        const NO_TIME_ACTS = ['학원'];   // 시간을 안 골라도 되는 활동
+        const NO_TIME_ACTS = ['학원', '기타 일정'];   // 시간을 안 골라도 되는 활동
         const KEEP_ACTS = ['학원', '기타 일정'];   // 입실안함이어도 남고 고를 수 있는 활동
         // 활동 여러 개는 시간이 빠른 것부터 (빈 칸은 뒤로)
         function sortActs(v) {
