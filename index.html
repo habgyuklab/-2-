@@ -802,6 +802,7 @@
         <li onclick="seatMenuAction('editName')">✏️ 이름만 빠르게 변경</li>
         <li onclick="seatMenuAction('toggleBlack')">🔒 고정석(검정) 설정/해제</li>
         <li onclick="seatMenuAction('moveSeat')">💺 좌석 이동</li>
+        <li onclick="seatMenuAction('swapSeat')">🔄 좌석 맞교환</li>
     </ul>
 
     <div id="modal-overlay"></div>
@@ -3727,8 +3728,44 @@
             openScheduleModalImpl(selectedSeatId, true); 
         }
 
+        // 좌석 맞교환: 빈 좌석과 사용 중인 좌석 모두 깜빡임
+        let swapMode = false;
+        function enableSwapMode(sourceId) {
+            if (seatsData[sourceId] && seatsData[sourceId].state === 3) { uiAlert("고정석(검정)은 맞교환할 수 없습니다."); return; }
+            isMovingMode = true; swapMode = true;
+            moveSourceId = sourceId;
+            for (const id in seatsData) {
+                if (id === sourceId || seatsData[id].state === 3) continue;   // 고정석은 제외
+                const el = document.getElementById(id);
+                if (el) el.classList.add('target-flash');
+            }
+            uiAlert("맞바꿀 좌석(초록색 깜빡임)을 선택해주세요.\n빈 좌석을 고르면 그 자리로 옮겨집니다.");
+        }
+        // 사람에 딸린 정보(이름·시간표·회원 정보·출석 상태·벌점)를 서로 바꿈. 좌석번호·폰보관함은 자리 것이라 그대로
+        async function processSwapSeat(targetId) {
+            const a = seatsData[moveSourceId], b = seatsData[targetId];
+            if (!a || !b || targetId === moveSourceId) { disableMoveMode(); return; }
+            if (b.state === 3) { uiAlert("고정석(검정)은 맞교환할 수 없습니다. 초록색으로 깜빡이는 좌석을 골라주세요."); return; }
+            const nm = (d) => isEmptyName(d.name) ? '빈 좌석' : `${d.name} 회원님`;
+            if (!await uiConfirm(`${nm(a)}(${moveSourceId})과 ${nm(b)}(${targetId})의 자리를 서로 바꾸시겠습니까?`)) { disableMoveMode(); return; }
+            const KEYS = ['name', 'scheduleGrid', 'memoGrid', 'exemptGrid', 'timetables', 'info', 'state', 'penaltyInfo', 'penalties'];
+            const ca = JSON.parse(JSON.stringify(KEYS.reduce((o, k) => (o[k] = a[k], o), {})));
+            const cb = JSON.parse(JSON.stringify(KEYS.reduce((o, k) => (o[k] = b[k], o), {})));
+            const numA = (a.info && a.info.seatNum) || '', numB = (b.info && b.info.seatNum) || '';
+            KEYS.forEach(k => { a[k] = cb[k]; b[k] = ca[k]; });
+            a.info = { ...(a.info || {}), seatNum: numA, phone: numA };
+            b.info = { ...(b.info || {}), seatNum: numB, phone: numB };
+            if (!a.timetables) a.timetables = freshTimetables();
+            if (!b.timetables) b.timetables = freshTimetables();
+            const src = moveSourceId;
+            specialExceptions.forEach(sp => { if (sp.seatId === src) sp.seatId = targetId; else if (sp.seatId === targetId) sp.seatId = src; });
+            disableMoveMode();
+            saveData(); refreshVisuals(); updateSidebarList();
+            if (rankView) renderRanking();
+            uiAlert("맞교환이 완료되었습니다.");
+        }
         function enableMoveMode(sourceId) {
-            isMovingMode = true;
+            isMovingMode = true; swapMode = false;
             moveSourceId = sourceId;
             for (const id in seatsData) {
                 const seat = seatsData[id];
@@ -3742,6 +3779,7 @@
 
         async function processMoveSeat(targetId) {
             if (!isMovingMode || !moveSourceId) return;
+            if (swapMode) return processSwapSeat(targetId);
             const targetData = seatsData[targetId];
             if (targetData.name !== 'X' || targetData.state === 3) {
                 uiAlert("이동할 수 없는 좌석입니다. 빈 좌석('X')을 선택해주세요.");
@@ -3774,6 +3812,7 @@
             sourceData.state = 0; 
             sourceData.penaltyInfo = null;
             sourceData.penalties = [];
+            specialExceptions.forEach(sp => { if (sp.seatId === moveSourceId) sp.seatId = targetId; });   // 출결 등록도 새 자리로
             
             disableMoveMode();
             saveData();
@@ -3783,7 +3822,7 @@
         }
 
         function disableMoveMode() {
-            isMovingMode = false;
+            isMovingMode = false; swapMode = false;
             moveSourceId = null;
             const seats = document.querySelectorAll('.seat');
             seats.forEach(el => el.classList.remove('target-flash'));
@@ -3826,6 +3865,8 @@
                  openHistoryModal(selectedSeatId);
              } else if (action === 'moveSeat') {
                  enableMoveMode(selectedSeatId);
+             } else if (action === 'swapSeat') {
+                 enableSwapMode(selectedSeatId);
              }
         }
 
