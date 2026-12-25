@@ -1505,7 +1505,9 @@
             const a = `${h}:00`, b = `${pad2(+h + 1)}:00`;
             const ps = PERIODS.filter(x => x.start < b && x.end > a).map(x => x.name.replace('교시', ''));
             if (ps.length) return ps.join('·') + '교시';
-            return periodLabelAt(a);
+            if (a >= '12:00' && a < '13:10') return '점심시간';
+            if (a >= '18:00' && a < '19:10') return '저녁시간';
+            return '';
         }
         function updMinLabels(box) {
             const h = box.querySelector('.h').value, ok = /^\d\d$/.test(h) && h !== '24';
@@ -1521,7 +1523,7 @@
             box.innerHTML = `<select class="y" aria-label="${word} 연도">${opt('년', [y, y + 1].map(String), '년')}</select>`
                 + `<select class="m" aria-label="${word} 월">${opt('월', Array.from({ length: 12 }, (_, i) => pad2(i + 1)), '월')}</select>`
                 + `<select class="d" aria-label="${word} 일"></select>`
-                + `<select class="h" aria-label="${word} 시"><option value="">시</option>${NOW}${Array.from({ length: 24 }, (_, i) => pad2(i)).map(v => { const l = hourLabel(v); return `<option value="${v}">${+v}시${l ? `(${l})` : ''}</option>`; }).join('')}${withLast ? '<option value="24">자정</option>' : ''}</select>`
+                + `<select class="h" aria-label="${word} 시"><option value="">시</option>${NOW}${Array.from({ length: 16 }, (_, i) => pad2(i + 8)).map(v => { const l = hourLabel(v); return `<option value="${v}">${+v}시${l ? `(${l})` : ''}</option>`; }).join('')}${withLast ? '<option value="24">자정</option>' : ''}</select>`
                 + `<select class="mi" aria-label="${word} 분"><option value="">분</option>${NOW}${mins.map(v => `<option value="${v}">${v}분</option>`).join('')}</select><span>${word}</span>`;
             const fillDays = () => {
                 const t = new Date(), rv = (c, cur) => { const v = box.querySelector('.' + c).value; return v === 'now' ? cur : v; };
@@ -1574,7 +1576,7 @@
         function lockDT(boxId, locked) { document.getElementById(boxId).querySelectorAll('select').forEach(x => x.disabled = locked); }
         function dateParts(d, withTime) {
             return { y: String(d.getFullYear()), m: pad2(d.getMonth() + 1), d: pad2(d.getDate()),
-                     h: withTime ? pad2(d.getHours()) : '', mi: withTime ? pad2(Math.floor(d.getMinutes() / 10) * 10) : '' };
+                     h: withTime ? pad2(Math.max(8, d.getHours())) : '', mi: withTime ? (d.getHours() < 8 ? '00' : pad2(Math.floor(d.getMinutes() / 10) * 10)) : '' };   // 8시 전이면 1교시 시작(8:00)으로
         }
 
         function selectSpContact(yes) {
