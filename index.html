@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>HABLAB 출결/벌점 관리 프로그램</title>
+    <title>HABLAB 출결/벌점관리 프로그램</title>
+    <link rel="icon" type="image/png" href="data:image/png;base64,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">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
@@ -611,6 +612,15 @@
         #sp-kinds button[data-pick] { word-break: keep-all; line-height: 1.25; height: auto; min-height: 42px; padding: 4px 6px; }
         #sp-kinds button[data-pick="out"] { flex: 0 0 22%; }
         .sp-dt[data-dayonly="1"] .h, .sp-dt[data-dayonly="1"] .mi { display: none; }
+        /* 시간표 단계: 앞 단계를 해야 다음 단계가 열림 */
+        #schedule-modal[data-step="1"] #tt-step2, #schedule-modal[data-step="1"] #tt-step3, #schedule-modal[data-step="2"] #tt-step3,
+        #schedule-modal[data-step="1"] #tt-step4 .step-title, #schedule-modal[data-step="2"] #tt-step4 .step-title, #schedule-modal[data-step="3"] #tt-step4 .step-title,
+        #schedule-modal[data-step="1"] #tt-step4 .step-no, #schedule-modal[data-step="2"] #tt-step4 .step-no, #schedule-modal[data-step="3"] #tt-step4 .step-no,
+        #schedule-modal:not([data-step="4"]) .schedule-table, #schedule-modal:not([data-step="4"]) .control-help-text { opacity: .35; filter: grayscale(1); pointer-events: none; user-select: none; }
+        body.capture-mode #schedule-modal .schedule-table { opacity: 1 !important; filter: none !important; }
+        @media print { #schedule-modal .schedule-table { opacity: 1 !important; filter: none !important; } }
+        #tt-step-hint { color: #e8590c; font-weight: 700; }
+        .btn-preset.btn-self { background: #fff; color: #212529; border: 1px solid #adb5bd; }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -800,6 +810,13 @@
         <div class="modal-header">
             <h2>합격랩 개인시간표</h2>
         </div>
+        <div class="info-grid">
+            <div class="info-group"><label>이름</label><input type="text" id="info-name" placeholder="입력"></div>
+            <div class="info-group"><label>이용기간</label><input type="text" id="info-period" placeholder="입력"></div>
+            <div class="info-group"><label>좌석 번호</label><input type="text" id="info-seat" placeholder="입력"></div>
+            <div class="info-group"><label>사물함</label><input type="text" id="info-locker" placeholder="입력"></div>
+            <div class="info-group"><label>폰보관함 (좌석번호와 같음)</label><input type="text" id="info-phone" placeholder="좌석번호를 넣으면 같이 바뀜" readonly tabindex="-1" style="color:#868e96; cursor:default;"></div>
+        </div>
         <div class="preset-area step-row">
             <span class="step-no">1</span><b class="step-title">시간표 선택</b>
             <div class="tt-btns">
@@ -811,7 +828,7 @@
             <span class="tt-warn" id="tt-warn"></span>
             <b id="tt-edit-name" hidden>시간표 A</b>
         </div>
-        <div class="preset-area step-row">
+        <div class="preset-area step-row" id="tt-step2">
             <span class="step-no">2</span><b class="step-title">시간표 적용기간 선택</b>
             <input type="date" id="tt-from" aria-label="적용 시작 날짜">
             <button type="button" class="tt-quick" id="tt-today" onclick="setTTFrom(0)">오늘부터</button><button type="button" class="tt-quick" id="tt-tomorrow" onclick="setTTFrom(1)">내일부터</button>
@@ -819,20 +836,19 @@
             <button type="button" class="tt-quick" id="tt-noend" onclick="setTTNoEnd()">기한없음</button>
             <span class="tt-hint" id="tt-hint"></span>
         </div>
-        <div class="preset-area step-row">
+        <div class="preset-area step-row" id="tt-step3">
             <span class="step-no">3</span><b class="step-title">템플릿 선택</b>
-            <button class="btn-preset btn-high" onclick="applyPresetHighSchool()">고등반</button>
+            <button type="button" class="btn-preset btn-self" onclick="ttNewTT()">새로 만들기</button>
+            <button class="btn-preset btn-high" onclick="applyPresetHighSchool()">고등반(학기)</button>
+            <button class="btn-preset btn-high" onclick="applyPresetHighVacation()">고등반(방학)</button>
             <button class="btn-preset btn-nsu" onclick="applyPresetNSu()">N수/성인반</button>
             <button type="button" class="btn-preset btn-load-tt" data-load="A" onclick="loadTTFrom('A')">시간표 A 불러오기</button>
             <button type="button" class="btn-preset btn-load-tt" data-load="B" onclick="loadTTFrom('B')">시간표 B 불러오기</button>
             <button type="button" class="btn-preset btn-load-tt" data-load="C" onclick="loadTTFrom('C')">시간표 C 불러오기</button>
         </div>
-        <div class="info-grid">
-            <div class="info-group"><label>이름</label><input type="text" id="info-name" placeholder="입력"></div>
-            <div class="info-group"><label>이용기간</label><input type="text" id="info-period" placeholder="입력"></div>
-            <div class="info-group"><label>좌석 번호</label><input type="text" id="info-seat" placeholder="입력"></div>
-            <div class="info-group"><label>사물함</label><input type="text" id="info-locker" placeholder="입력"></div>
-            <div class="info-group"><label>폰보관함 (좌석번호와 같음)</label><input type="text" id="info-phone" placeholder="좌석번호를 넣으면 같이 바뀜" readonly tabindex="-1" style="color:#868e96; cursor:default;"></div>
+        <div class="preset-area step-row" id="tt-step4">
+            <span class="step-no">4</span><b class="step-title">시간표 세부 설정</b>
+            <span class="tt-hint" id="tt-step-hint"></span>
         </div>
         <p style="text-align:center; font-size:13px; color:#868e96; margin-top:0;" class="control-help-text">
             <b>시작·종료</b>: 그 교시에 머무는 시간 | <b>활동</b>을 고르면 왼쪽 시간도 골라야 저장 | <b>입실안함</b>이면 다른 값은 무시
@@ -861,7 +877,7 @@
                 <button class="btn btn-img" onclick="saveAsImage()">이미지 다운+저장+닫기</button>
                 <button class="btn btn-print" onclick="printSchedule()">인쇄+저장+닫기</button>
                 <button class="btn btn-save" onclick="saveSchedule()">저장+닫기</button>
-                <button class="btn btn-cancel" onclick="closeModal('schedule-modal')">취소</button>
+                <button class="btn btn-cancel" onclick="cancelSchedule()">취소</button>
             </div>
         </div>
     </div>
@@ -918,8 +934,9 @@
                 let result = kind === 'prompt' ? null : false;
                 const accept = () => { result = kind === 'prompt' ? input.value : true; dlg.close(); };
                 ok.onclick = accept;
-                cancel.onclick = () => dlg.close();
+                cancel.onclick = () => { if (labels && labels.tri) result = 'cancel'; dlg.close(); };
                 input.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); accept(); } };
+                dlg.oncancel = (labels && labels.tri) ? (e) => e.preventDefault() : null;
                 dlg.onclose = () => resolve(result);
                 dlg.showModal();
                 if (kind === 'prompt') input.select(); else ok.focus();
@@ -1473,6 +1490,27 @@
             });
         }
 
+        // 그 시각이 무슨 시간인지: N교시 / 쉬는시간 / 점심시간 / 저녁시간 (1교시 전은 빈칸)
+        function periodLabelAt(hm) {
+            if (hm < PERIODS[0].start || hm >= '24:00') return '';
+            const st = PERIODS.find(x => hm === x.start); if (st) return st.name + ' 시작';
+            const en = PERIODS.find(x => hm === x.end); if (en) return en.name + ' 끝';
+            const p = PERIODS.find(x => hm >= x.start && hm < x.end); if (p) return p.name;
+            if (hm >= '12:00' && hm < '13:10') return '점심시간';
+            if (hm >= '18:00' && hm < '19:10') return '저녁시간';
+            return '쉬는시간';
+        }
+        // 그 '시'에 걸친 교시들 (예: 14시 → 4·5교시)
+        function hourLabel(h) {
+            const a = `${h}:00`, b = `${pad2(+h + 1)}:00`;
+            const ps = PERIODS.filter(x => x.start < b && x.end > a).map(x => x.name.replace('교시', ''));
+            if (ps.length) return ps.join('·') + '교시';
+            return periodLabelAt(a);
+        }
+        function updMinLabels(box) {
+            const h = box.querySelector('.h').value, ok = /^\d\d$/.test(h) && h !== '24';
+            box.querySelectorAll('.mi option').forEach(o => { if (!/^\d\d$/.test(o.value)) return; const l = ok ? periodLabelAt(`${h}:${o.value}`) : ''; o.textContent = `${o.value}분${l ? `(${l})` : ''}`; });
+        }
         // 연·월·일·시·분 드롭다운 한 줄
         function buildDT(boxId, word, withLast, withNow) {
             const box = document.getElementById(boxId);
@@ -1483,7 +1521,7 @@
             box.innerHTML = `<select class="y" aria-label="${word} 연도">${opt('년', [y, y + 1].map(String), '년')}</select>`
                 + `<select class="m" aria-label="${word} 월">${opt('월', Array.from({ length: 12 }, (_, i) => pad2(i + 1)), '월')}</select>`
                 + `<select class="d" aria-label="${word} 일"></select>`
-                + `<select class="h" aria-label="${word} 시">${opt('시', Array.from({ length: 24 }, (_, i) => pad2(i)), '시')}${withLast ? '<option value="24">자정</option>' : ''}</select>`
+                + `<select class="h" aria-label="${word} 시"><option value="">시</option>${NOW}${Array.from({ length: 24 }, (_, i) => pad2(i)).map(v => { const l = hourLabel(v); return `<option value="${v}">${+v}시${l ? `(${l})` : ''}</option>`; }).join('')}${withLast ? '<option value="24">자정</option>' : ''}</select>`
                 + `<select class="mi" aria-label="${word} 분"><option value="">분</option>${NOW}${mins.map(v => `<option value="${v}">${v}분</option>`).join('')}</select><span>${word}</span>`;
             const fillDays = () => {
                 const t = new Date(), rv = (c, cur) => { const v = box.querySelector('.' + c).value; return v === 'now' ? cur : v; };
@@ -1494,7 +1532,8 @@
             };
             box.querySelector('.y').onchange = fillDays; box.querySelector('.m').onchange = fillDays;
             // 자정(24시)은 그날의 끝이라 분은 00분만
-            box.querySelector('.h').addEventListener('change', () => { if (box.querySelector('.h').value === '24') box.querySelector('.mi').value = '00'; });
+            box.querySelector('.h').addEventListener('change', () => { if (box.querySelector('.h').value === '24') box.querySelector('.mi').value = '00'; updMinLabels(box); });
+            ['focus', 'mousedown'].forEach(ev => box.querySelector('.mi').addEventListener(ev, () => updMinLabels(box)));
             box.querySelector('.mi').addEventListener('change', () => { if (box.querySelector('.h').value === '24') box.querySelector('.mi').value = '00'; });
             // '지금부터': 고른 칸과 그 오른쪽 칸 모두 지금부터, 왼쪽 빈칸은 오늘 날짜로 (하나씩 다시 고칠 수 있음)
             if (withNow) {
@@ -1517,6 +1556,7 @@
             box.querySelector('.y').value = v.y || ''; box.querySelector('.m').value = v.m || '';
             box.fillDays(); box.querySelector('.d').value = v.d || '';
             box.querySelector('.h').value = v.h || ''; box.querySelector('.mi').value = v.mi || '';
+            updMinLabels(box);
         }
         function getDT(boxId) {
             const b = document.getElementById(boxId), g = (c) => b.querySelector('.' + c).value;
@@ -2849,7 +2889,7 @@
         const ACTS = ['학습상담', '단어시험', '영어듣기', '모의고사', '학원', '기타 일정'];
         function todayDateStr() { return dtStr(new Date()).slice(0, 10); }
         function shiftDate(ds, n) { const [y, m, d] = ds.split('-').map(Number); const t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`; }
-        function fmtD(ds) { const [y, m, d] = ds.split('-'); return `${+m}/${+d}`; }
+        function fmtD(ds) { const [y, m, d] = ds.split('-'); return +y === new Date().getFullYear() ? `${+m}/${+d}` : `${y}/${+m}/${+d}`; }   // 올해가 아니면 연도도
         function emptyTT() { return { used: false, from: '', to: '', grid: {} }; }
         function freshTimetables() { return { A: { used: true, from: '', to: '', grid: {} }, B: emptyTT(), C: emptyTT() }; }
         // 예전 한 개짜리 시간표(scheduleGrid/exemptGrid)를 시간표 A로 옮김
@@ -2927,6 +2967,8 @@
             modalTT = JSON.parse(JSON.stringify(data.timetables));
             if (!keepSel) { modalSel = activeTTKey(data, todayDateStr()) || 'A'; ttDateEdited = null; }
             renderTTBar(); renderScheduleGrid();
+            ttPendingDel = new Set(); ttChecking = false; ttLastSnap = ttSnap(); ttOrig = ttStateKey();
+            ttSetStep(ttHasContent(modalTT[modalSel]) ? 4 : 1);
             document.getElementById('modal-overlay').style.display = 'block'; document.getElementById('schedule-modal').style.display = 'block';
         }
         // 시간표 경고: 3개가 다 찼거나, 남은 유효기한이 1주일도 안 되면
@@ -2960,7 +3002,7 @@
             document.getElementById('tt-noend').classList.toggle('on', t.to === '2099-12-31');
             markTTFrom();
             document.querySelectorAll('.btn-load-tt').forEach(b => { b.disabled = b.dataset.load === modalSel; b.title = b.disabled ? '지금 보고 있는 시간표입니다' : ''; });
-            document.getElementById('tt-hint').textContent = modalSel === 'A' ? '(비우면 처음부터 / 기한없음)' : '(시작 날짜는 꼭 골라주세요)';
+            document.getElementById('tt-hint').textContent = '(시작·끝 날짜를 모두 골라주세요)';
             document.getElementById('tt-now').textContent = nowKey ? `지금 적용 중: 시간표 ${nowKey} (${ttRangeText(data.timetables[nowKey])})` : '지금 적용 중인 시간표 없음 → 모든 교시 입실';
             document.getElementById('tt-caption').textContent = `시간표 ${modalSel} · ${t.from || t.to ? ttRangeText({ ...t, used: true }) : '기간 제한 없음'}`;
             updateTTWarn();
@@ -2975,6 +3017,8 @@
             }
             modalTT[modalSel].grid = JSON.parse(JSON.stringify(src));
             renderScheduleGrid();
+            ttStepFrom(3);
+            ttCheck();
             showToast(`시간표 ${k}의 설정을 불러왔습니다.`);
         }
         // 화면의 칸 값을 지금 고른 시간표에 담음
@@ -2998,12 +3042,14 @@
             el.value = shiftDate(todayDateStr(), n);
             markTTFrom();
             ttDateEdited = modalSel;
+            ttDatesCheck(); ttDateChanged();
         }
         function setTTNoEnd() {
             document.getElementById('tt-to').value = '2099-12-31';
             document.getElementById('tt-noend').classList.add('on');
             ttDateEdited = modalSel;
             updateTTWarn();
+            ttDatesCheck(); ttDateChanged();
         }
         // 시작 날짜가 오늘/내일이면 그 버튼을 주황으로
         function markTTFrom() {
@@ -3016,9 +3062,193 @@
         document.addEventListener('change', (e) => { if (e.target && e.target.id === 'tt-from') markTTFrom(); });
         document.addEventListener('input', (e) => { if (e.target && e.target.id === 'tt-to') document.getElementById('tt-noend').classList.toggle('on', e.target.value === '2099-12-31'); });
         function switchTT(k) {
-            if (k === modalSel) return;
+            if (k === modalSel) { if (ttStep === 1) ttSetStep(ttHasContent(modalTT[k]) ? 4 : 2); return; }
             collectTT(); modalSel = k;
             renderTTBar(); renderScheduleGrid();
+            ttSetStep(ttHasContent(modalTT[k]) ? 4 : 2);
+        }
+        // ---- 시간표 단계: 1 시간표 선택 → 2 적용기간 → 3 템플릿 → 4 세부 설정
+        let ttStep = 4;
+        const ttHasContent = (t) => !!(t && (t.from || t.to || Object.keys(t.grid || {}).length));
+        function ttSetStep(n) {
+            ttStep = n;
+            const m = document.getElementById('schedule-modal'); m.dataset.step = n;
+            document.querySelectorAll('.btn-tt').forEach(b => b.classList.toggle('on', n > 1 && b.dataset.tt === modalSel));   // 1단계에서는 아직 안 고른 것으로 보이게
+            document.getElementById('tt-step-hint').textContent = n < 4 ? ['', '1번에서 시간표를 먼저 골라주세요.', '2번에서 적용기간(시작·끝 날짜)을 먼저 골라주세요.', '3번에서 템플릿을 먼저 골라주세요.'][n] : '';
+        }
+        function ttStepFrom(n) { if (ttStep === n) ttSetStep(n + 1); }
+        // 새로 만들기: 3단계면 다음으로, 이미 만드는 중이면 칸을 모두 비우고 처음부터 다시 만들지 물어봄
+        async function ttNewTT() {
+            if (ttStep === 3) { ttSetStep(4); return; }
+            if (ttStep < 3) return;
+            if (!await uiChoice(`시간표 ${modalSel}의 칸을 모두 비우고 처음부터 다시 만들까요?\n(적용기간은 그대로입니다)`, '네', '아니오')) return;
+            collectTT(); modalTT[modalSel].grid = {};
+            renderScheduleGrid();
+            showToast(`시간표 ${modalSel}의 칸을 모두 비웠습니다.`);
+            ttCheck();
+        }
+        function ttDatesCheck() { if (ttStep === 2 && document.getElementById('tt-from').value && document.getElementById('tt-to').value) ttSetStep(3); }
+        document.addEventListener('input', (e) => { if (e.target && (e.target.id === 'tt-from' || e.target.id === 'tt-to')) ttDatesCheck(); });
+        document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'tt-from' || e.target.id === 'tt-to')) ttDatesCheck(); });
+
+        // ---- 시간표를 바꿀 때 그 회원의 지각·외출·결석 예약과 맞지 않으면 물어봄
+        let ttLastSnap = null, ttPendingDel = new Set(), ttChecking = false, ttOrig = '';
+        // 시간표 창에서 바꾼 게 있는지 비교용 (칸·적용기간·회원 정보)
+        function ttStateKey() { return JSON.stringify([ttSnap(), ...['info-name', 'info-period', 'info-seat', 'info-locker'].map(id => document.getElementById(id).value)]); }
+        function ttSnap() { collectTT(); return JSON.parse(JSON.stringify(modalTT)); }
+        // 저장했을 때와 같은 기준으로 '적용되는 시간표'를 계산
+        function draftMember(tts) {
+            const o = JSON.parse(JSON.stringify(tts));
+            TT_KEYS.forEach(k => { const t = o[k]; if (!t) return; t.grid = t.grid || {};
+                t.used = k === 'A' ? (t.used || !!t.from || !!t.to) : (!!t.from || (t.used && !t.from && !t.to)); });
+            return { timetables: o };
+        }
+        function studySpans(dm, date) {
+            const dow = new Date(date + 'T00:00:00').getDay(), out = [];
+            PERIODS.forEach((p, i) => { const c = cellAt(dm, dow, i, date); if (!c.ex) out.push(c); });
+            return out;
+        }
+        function studyWithin(dm, from, to) {
+            const fd = from.slice(0, 10), td = to.slice(0, 10);
+            for (let d = fd; d <= td; d = shiftDate(d, 1)) {
+                const a = d === fd ? from.slice(11) : '00:00', b = d === td ? to.slice(11) : '24:00';
+                if (studySpans(dm, d).some(c => c.s < b && c.e > a)) return true;
+            }
+            return false;
+        }
+        const minus20 = (hm) => { const [h, m] = hm.split(':').map(Number), t = h * 60 + m - 20; return `${pad2(Math.floor(t / 60))}:${pad2(t % 60)}`; };
+        function spConflict(sp, dm, n) {
+            const k = sp.kind;
+            if (['R_LATE', 'U_LATE', 'R_OUT', 'U_OUT'].includes(k)) {
+                if (sp.to.endsWith('24:00')) return null;
+                const [d, t] = sp.to.split(' ');
+                if (!studySpans(dm, d).some(c => t >= c.s && t <= minus20(c.e))) return 'back';
+                if (isOut(k) && sp.from > n) { const [d2, t2] = sp.from.split(' '); if (!studySpans(dm, d2).some(c => t2 >= c.s && t2 < c.e)) return 'leave'; }
+                return null;
+            }
+            // 조퇴·결석: 아직 시작 전인데 그 기간에 학습하는 시간이 하나도 없게 되면 (어차피 안 나옴)
+            if (['R_EARLY', 'U_EARLY', 'R_ABSENT', 'U_ABSENT', 'R_EA', 'U_EA'].includes(k) && sp.from > n && !studyWithin(dm, sp.from, sp.to)) return 'gone';
+            return null;
+        }
+        function ttConflicts(tts) {
+            const data = seatsData[selectedSeatId], dm = draftMember(tts), n = nowStr(), out = [];
+            specialExceptions.forEach(sp => {
+                if (sp.name !== data.name || !isNewIdle(sp) || sp.to <= n) return;
+                const why = spConflict(sp, dm, n); if (why) out.push({ sp, why });
+            });
+            return out;
+        }
+        function ttConflictLine({ sp, why }) {
+            const md = (d) => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일(${DAYS[new Date(d + 'T00:00:00').getDay()]})`;
+            const label = SP_LABEL[sp.kind];
+            let t;
+            if (why === 'back') t = `${md(sp.to.slice(0, 10))} ${label} — ${showT(sp.to.slice(11))}까지 ${isOut(sp.kind) ? '돌아오기로' : '오기로'} 함`;
+            else if (why === 'leave') t = `${md(sp.from.slice(0, 10))} ${label} — ${showT(sp.from.slice(11))}에 나가기로 함`;
+            else { const a = sp.from.slice(0, 10), b = sp.to.slice(0, 10), tm = sp.from.slice(11); t = `${md(a)}${tm !== '00:00' ? ' ' + showT(tm) + '부터' : ''}${a !== b ? ' ~ ' + md(b) : ''} ${label}`; }
+            const started = sp.from <= nowStr();
+            return `· ${t}${!started && sp.penaltyScore ? ` (벌점 ${sp.penaltyScore}점)` : ''}`;
+        }
+        async function ttCheck() {
+            if (ttChecking || !modalTT) return;
+            const before = ttLastSnap, after = ttSnap();
+            if (!before) { ttLastSnap = after; return; }
+            const old = new Set(ttConflicts(before).map(c => c.sp.id));
+            const all = ttConflicts(after).filter(c => !old.has(c.sp.id) && !ttPendingDel.has(c.sp.id));
+            const fresh = all.filter(c => c.why !== 'gone'), gone = all.filter(c => c.why === 'gone');
+            const name = seatsData[selectedSeatId].name;
+            if (!fresh.length) {
+                ttLastSnap = after;
+                if (gone.length) await ttAskGone(name, gone);
+                return;
+            }
+            ttChecking = true;
+            const r = await uiDialog('confirm', `시간표를 이렇게 바꾸면 ${name} 회원님의 아래 일정과 맞지 않습니다.\n${fresh.map(ttConflictLine).join('\n')}\n\n· 바로 지우기: 시간표를 저장할 때 일정이 지워집니다. (아직 시작 전인 일정은 벌점도 같이 지워져요)\n· 정리하고 오기: 이번에 바꾼 것만 되돌리고 나머지 시간표는 저장합니다. 일정은 그대로 남아요.`, '',
+                { ok: '해당 일정 바로 지우기', cancel: '시간표 바꾼 것만 저장하고, 일정 정리하고 오기', tri: true });
+            ttChecking = false;
+            if (r === true) {
+                fresh.forEach(c => ttPendingDel.add(c.sp.id)); ttLastSnap = after; showToast('시간표를 저장할 때 그 일정이 지워집니다.');
+                if (gone.length) await ttAskGone(name, gone);
+                return;
+            }
+            // 바꾼 것 되돌리기
+            modalTT = JSON.parse(JSON.stringify(before));
+            renderTTBar(); renderScheduleGrid();
+            ttLastSnap = before;
+            if (!await updateCurrentSeatData()) return;
+            closeModal('schedule-modal');
+            const sec = document.querySelector('.section-lateness');
+            if (sec) { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); sec.classList.remove('sec-flash'); void sec.offsetWidth; sec.classList.add('sec-flash'); }
+            showToast(`${name} 회원님 일정을 정리한 뒤 시간표를 다시 바꿔주세요.`);
+        }
+        // 조퇴·결석 동안 어차피 안 나오게 됨 → 일정과 벌점을 지울지 물어봄 (시간표는 그대로 바꿈)
+        async function ttAskGone(name, gone) {
+            ttChecking = true;
+            const r = await uiDialog('confirm', `시간표를 이렇게 바꾸면 ${name} 회원님은 아래 일정 동안 어차피 안 나오게 됩니다.\n${gone.map(ttConflictLine).join('\n')}\n\n예약된 일정과 벌점을 지워도 될까요?\n(지우는 건 시간표를 저장할 때 반영돼요)`, '',
+                { ok: '지워주세요', cancel: '예약된 일정은 놔두세요', tri: true });
+            ttChecking = false;
+            if (r === true) { gone.forEach(c => ttPendingDel.add(c.sp.id)); showToast('시간표를 저장할 때 그 일정과 벌점이 지워집니다.'); }
+        }
+        // 저장할 때 '지울 예정' 일정을 실제로 지움 (시작 전 일정만 벌점도 같이)
+        function applyTTPendingDel() {
+            const n = nowStr(), done = [];
+            ttPendingDel.forEach(id => {
+                const sp = specialExceptions.find(s => s.id === id); if (!sp) return;
+                const sc = sp.penaltyScore || 0, before = sp.from > n;
+                done.push(`· ${sp.name} 회원님의 ${SP_LABEL[sp.kind]}${sc ? (before ? `(벌점 ${sc}점)` : '') : ''} 일정을 지웠어요.${sc && !before ? ` (이미 시작된 일정이라 벌점 ${sc}점은 남겨 두었어요)` : ''}`);
+                if (sp.from > n && seatsData[sp.seatId]) {
+                    const pids = (sp.penaltyIds || [sp.penaltyId]).filter(x => x != null).map(String);
+                    seatsData[sp.seatId].penalties = getPenalties(sp.seatId).filter(p => !pids.includes(String(p.id)));
+                }
+                specialExceptions = specialExceptions.filter(s => s !== sp);
+            });
+            ttPendingDel = new Set();
+            return done;
+        }
+        document.addEventListener('change', (e) => {
+            const el = e.target; if (!el || !el.matches) return;
+            if (el.matches('#tt-from, #tt-to')) ttDateChanged();
+            else if (el.matches('#schedule-modal .c-s, #schedule-modal .c-e')) ttCheck();
+        });
+        // 적용기간을 고르는 순간 다른 시간표와 겹치면 바로 물어보고 정리 (아니오면 날짜를 되돌림)
+        async function ttDateChanged() {
+            if (ttChecking) return;
+            collectTT();
+            const W = modalTT[modalSel], win = modalSel, today = todayDateStr(), data = seatsData[selectedSeatId];
+            const gapCheck = [];
+            if (W.from && W.to && W.from <= W.to) {
+                const nowKey = activeTTKey(data, today);
+                for (const k of TT_KEYS) {
+                    if (k === win) continue;
+                    const o = modalTT[k];
+                    if (!o.used || !ttRangeOverlaps(W, o)) continue;
+                    const startsNow = W.from <= today;
+                    const msg = (startsNow && k === nowKey)
+                        ? `현재 적용중인 시간표 ${k}를 무시하고 지금부터 시간표 ${win}를 적용하겠습니까?`
+                        : ((o.from || '0000-00-00') < W.from)
+                            ? `시간표 ${win}(${fmtD(W.from)} ~ ${W.to === '2099-12-31' ? '기한없음' : fmtD(W.to)})와 시간표 ${k}(${ttRangeText(o)})의 적용 기간이 겹칩니다.\n시간표 ${k}는 ${fmtD(shiftDate(W.from, -1))}까지만 적용하고, ${fmtD(W.from)}부터 시간표 ${win}를 적용하겠습니까?`
+                            : `시간표 ${win}(${fmtD(W.from)} ~ ${W.to === '2099-12-31' ? '기한없음' : fmtD(W.to)})와 시간표 ${k}(${ttRangeText(o)})의 적용 기간이 겹칩니다.\n시간표 ${k}를 무시하고 시간표 ${win}를 적용하겠습니까?`;
+                    ttChecking = true;
+                    const ok = await uiChoice(msg, '네', '아니오');
+                    ttChecking = false;
+                    if (!ok) {   // 고른 날짜를 원래대로
+                        const prev = (ttLastSnap && ttLastSnap[win]) || {};
+                        W.from = prev.from || ''; W.to = prev.to || '';
+                        renderTTBar();
+                        return;
+                    }
+                    const oldTo = o.to || '9999-12-31';
+                    if ((o.from || '0000-00-00') < W.from) o.to = shiftDate(W.from, -1);
+                    else if (W.to && (!o.to || o.to > W.to)) o.from = shiftDate(W.to, 1);
+                    else { o.used = false; o.from = ''; o.to = ''; }
+                    if (W.to && W.to < '2099-12-31' && oldTo > W.to) gapCheck.push(shiftDate(W.to, 1));
+                }
+                W.used = true;
+                renderTTBar();
+                // 정리하고 나니 B가 끝난 다음 날부터 적용되는 시간표가 없으면 알려줌
+                const nd = gapCheck.find(d => !activeTTKey(draftMember(modalTT), d));
+                if (nd) await uiAlert(`${fmtD(nd)}부터는 적용되는 시간표가 없어요.\n(그날부터는 모든 교시 입실로 봐요. 필요하면 시간표를 하나 더 만들어주세요)`);
+            }
+            await ttCheck();
         }
         // 활동은 칸마다 최대 4개: act/at, act2/at2, act3/at3, act4/at4
         const ACT_MAX = 4;
@@ -3140,7 +3370,7 @@
                     const btn = td.querySelector('.btn-toggle-exempt');
                     btn.onclick = async () => {
                         const v = readCell(td);
-                        if (v.ex) { v.ex = false; setCell(td, v); return; }       // 입실안함 끄기
+                        if (v.ex) { v.ex = false; setCell(td, v); ttCheck(); return; }       // 입실안함 끄기
                         const def = defaultCell(idx), parts = [];
                         const acts = actList(v);
                         const kept = acts.filter(([a]) => KEEP_ACTS.includes(a));
@@ -3150,6 +3380,7 @@
                             if (!await uiChoice(`${DAYS[d]}요일 ${p.name}에 이런 일정이 있습니다.\n· ${parts.join('\n· ')}\n\n일정을 취소하고 입실안함으로 바꾸시겠습니까?`, '네', '아니오')) return;
                         }
                         setCell(td, withActs(defaultCell(idx, true), kept));   // 입실안함 + 값 초기화 (학원·기타 일정은 남김)
+                        ttCheck();
                     };
                     setCell(td, { ...defaultCell(idx), ...(grid[`${d}-${idx}`] || {}) });
                     tr.appendChild(td);
@@ -3185,6 +3416,7 @@
                 if (!await uiChoice(`${title}에 입력된 정보가 있습니다.\n${shown.join('\n')}\n\n모두 지우고 '입실안함'으로 바꿀까요?`, '네', '아니오')) return;
             }
             cells.forEach(({ td, p }) => setCell(td, defaultCell(p, true)));
+            await ttCheck();
         }
         async function copyDayFrom(dayIdx, sel) {
             const src = +sel.value; sel.value = '';
@@ -3204,6 +3436,7 @@
                 acts.forEach(([x, t]) => { if (x && t && !actList(after).some(([y, u]) => y === x && u === t)) lost.push(`${pn} ${x} 시간`); });
             });
             showToast(`${DAYS[src]}요일의 시작·종료 시간을 ${DAYS[dayIdx]}요일로 불러왔습니다.`);
+            await ttCheck();
             if (lost.length) uiAlert(`불러온 시간과 맞지 않아 지운 것이 있어요.\n${lost.map(x => '· ' + x).join('\n')}\n\n(학습상담·단어시험·영어듣기·모의고사는 학습 시간 안에서만 고를 수 있어요. 시간을 다시 골라주세요)`);
         }
         // 요일 열 '초기화': 그 요일 줄을 모두 지우고 입실안함으로
@@ -3224,23 +3457,25 @@
             document.querySelectorAll('.schedule-data-row').forEach(row => { const p = +row.dataset.period; for (let c = 1; c <= 7; c++) cells.push({ td: row.cells[c], p, label: `${DAYS[c - 1]} ${PERIODS[p].name}` }); });
             await clearCellsToExempt(cells, `시간표 ${modalSel} 전체`);
         }
-        // 프리셋: 아직 손대지 않은 칸에만 입실/입실안함을 채움
+        // 템플릿: 모든 칸을 템플릿과 똑같이 덮어씀 (학습 시간·입실안함·활동 모두)
         function applyPresetPattern(shouldAttend) {
             document.querySelectorAll('.schedule-data-row').forEach(row => {
                 const p = +row.dataset.period;
-                for (let c = 1; c <= 7; c++) {
-                    const td = row.cells[c], v = readCell(td);
-                    if (v.s !== PERIODS[p].start || v.e !== PERIODS[p].end || actList(v).length) continue;
-                    setCell(td, defaultCell(p, !shouldAttend(c - 1, p)));
-                }
+                for (let c = 1; c <= 7; c++) setCell(row.cells[c], defaultCell(p, !shouldAttend(c - 1, p)));
             });
+            ttStepFrom(3);
+            ttCheck();
         }
         async function applyPresetHighSchool() {
-            if (!await uiConfirm("고등반 프리셋을 적용하시겠습니까?\n(일:1~6, 월~금:7~9, 토:1~8교시 입실)\n*이미 설정된 시간은 유지됩니다.")) return;
+            if (!await uiConfirm("고등반(학기) 템플릿을 적용하시겠습니까?\n(일:1~6, 월~금:7~9, 토:1~8교시 입실)\n*지금 시간표의 모든 칸(학습 시간·입실안함·활동)이 템플릿과 똑같이 바뀝니다.")) return;
             applyPresetPattern((d, p) => d === 0 ? p <= 5 : (d <= 5 ? p >= 6 : p <= 7));
         }
+        async function applyPresetHighVacation() {
+            if (!await uiConfirm("고등반(방학) 템플릿을 적용하시겠습니까?\n(일:1~6, 월~금:1~9, 토:1~8교시 입실)\n*지금 시간표의 모든 칸(학습 시간·입실안함·활동)이 템플릿과 똑같이 바뀝니다.")) return;
+            applyPresetPattern((d, p) => d === 0 ? p <= 5 : (d <= 5 ? true : p <= 7));
+        }
         async function applyPresetNSu() {
-            if (!await uiConfirm("N수/성인반 프리셋을 적용하시겠습니까?\n(일:1~6, 월~토:1~8교시 입실)\n*이미 설정된 시간은 유지됩니다.")) return;
+            if (!await uiConfirm("N수/성인반 프리셋을 적용하시겠습니까?\n(일:1~6, 월~토:1~8교시 입실)\n*지금 시간표의 모든 칸(학습 시간·입실안함·활동)이 템플릿과 똑같이 바뀝니다.")) return;
             applyPresetPattern((d, p) => d === 0 ? p <= 5 : p <= 7);
         }
 
@@ -3320,10 +3555,15 @@
             data.info.phone = data.info.seatNum;   // 폰보관함은 좌석번호와 같음
             renameMemberLinks(data.name, typedName.trim() || 'X'); data.name = typedName.trim() || 'X';
             data.timetables = JSON.parse(JSON.stringify(modalTT));
+            const delDone = applyTTPendingDel();
+            ttLastSnap = JSON.parse(JSON.stringify(modalTT));
             data.penaltyInfo = null;   // 출석(초록)은 그대로 둠
             ttDateEdited = null;
             saveData(); refreshVisuals(); updateSidebarList();
             renderTTBar();
+            ttOrig = ttStateKey();
+            if (rankView) renderRanking();
+            if (delDone.length) await uiAlert(`${delDone.join('\n')}\n\n보호자에게 안내가 필요하면 연락해주세요.`);
             return true;
         }
         function updateCellColor(td, isExempt) { if (isExempt) { td.classList.remove('td-attend'); td.classList.add('td-exempt'); } else { td.classList.remove('td-exempt'); td.classList.add('td-attend'); } }
@@ -3332,6 +3572,19 @@
             const allModals = ['schedule-modal', 'penalty-modal', 'history-modal'];
             const anyModalOpen = allModals.some(mid => document.getElementById(mid).style.display === 'block');
             if (!anyModalOpen) document.getElementById('modal-overlay').style.display = 'none'; 
+        }
+        async function cancelSchedule() {
+            const list = [...ttPendingDel].map(id => specialExceptions.find(s => s.id === id)).filter(Boolean);
+            const changed = ttStateKey() !== ttOrig;
+            if (list.length || changed) {
+                const msg = list.length
+                    ? `시간표를 저장하지 않고 닫으면 아래 일정은 지워지지 않고 그대로 남아요.\n${list.map(sp => `· ${SP_LABEL[sp.kind]} · ${fmtRange(sp.from, sp.to)}`).join('\n')}\n\n이 일정들이 바뀐 것을 적용하지 말까요?`
+                    : '바꾼 시간표를 저장하지 않고 닫을까요?';
+                const r = await uiDialog('confirm', msg, '', { ok: '적용 안하고 원래대로 할래요', cancel: '시간표 설정 페이지로 돌아가기', tri: true });
+                if (r !== true) return;
+            }
+            ttPendingDel = new Set();
+            closeModal('schedule-modal');
         }
         async function saveSchedule() { if (!await updateCurrentSeatData()) return; closeModal('schedule-modal'); }
         async function printSchedule() { if (IS_PREVIEW) { uiAlert("미리보기 화면에서는 인쇄창을 열 수 없습니다.\n이미지 저장을 쓰거나, 프로그램 파일을 받아 크롬에서 열어 인쇄해주세요."); return; } if (!await updateCurrentSeatData()) return; prepareForPrintOrSave(); window.print(); setTimeout(() => { cleanupAfterPrintOrSave(); closeModal('schedule-modal'); }, 1000); }
@@ -3590,7 +3843,7 @@
             // 한 파일에 모든 데이터: 좌석·이름·회원 정보·개인시간표·출석 상태·벌점 내역(seatsData),
             // 출결 처리하기 등록과 출결 문제 있는 회원님들(specialExceptions), 벌점 조항, 화면 설정
             const data = {
-                app: 'HABLAB 출결/벌점 관리 프로그램', version: 2, savedAt: new Date().toISOString(),
+                app: 'HABLAB 출결/벌점관리 프로그램', version: 2, savedAt: new Date().toISOString(),
                 seatsData: seatsData,
                 specialExceptions: specialExceptions,
                 penaltyReasons: penaltyReasons,
