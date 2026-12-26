@@ -3006,7 +3006,7 @@
             if (!keepSel) { modalSel = activeTTKey(data, todayDateStr()) || 'A'; ttDateEdited = null; }
             renderTTBar(); renderScheduleGrid();
             ttPendingDel = new Set(); ttChecking = false; ttLastSnap = ttSnap(); ttOrig = ttStateKey();
-            ttSetStep(ttHasContent(modalTT[modalSel]) ? 4 : 1);
+            ttSetStep(ttStartStep(modalTT[modalSel], true));
             document.getElementById('modal-overlay').style.display = 'block'; document.getElementById('schedule-modal').style.display = 'block';
         }
         // 시간표 경고: 3개가 다 찼거나, 남은 유효기한이 1주일도 안 되면
@@ -3100,14 +3100,17 @@
         document.addEventListener('change', (e) => { if (e.target && e.target.id === 'tt-from') markTTFrom(); });
         document.addEventListener('input', (e) => { if (e.target && e.target.id === 'tt-to') document.getElementById('tt-noend').classList.toggle('on', e.target.value === '2099-12-31'); });
         function switchTT(k) {
-            if (k === modalSel) { if (ttStep === 1) ttSetStep(ttHasContent(modalTT[k]) ? 4 : 2); return; }
+            if (k === modalSel) { if (ttStep === 1) ttSetStep(ttStartStep(modalTT[k], false)); return; }
             collectTT(); modalSel = k;
             renderTTBar(); renderScheduleGrid();
-            ttSetStep(ttHasContent(modalTT[k]) ? 4 : 2);
+            ttSetStep(ttStartStep(modalTT[k], false));
         }
         // ---- 시간표 단계: 1 시간표 선택 → 2 적용기간 → 3 템플릿 → 4 세부 설정
         let ttStep = 4;
         const ttHasContent = (t) => !!(t && (t.from || t.to || Object.keys(t.grid || {}).length));
+        const ttGridFilled = (t) => !!(t && Object.keys(t.grid || {}).length);
+        // 열 때 몇 단계부터: 비어 있으면 처음부터, 시작 날짜가 없으면 2단계, 다 있으면 4단계
+        const ttStartStep = (t, first) => !ttHasContent(t) ? (first ? 1 : 2) : (!t.from ? 2 : 4);
         function ttSetStep(n) {
             ttStep = n;
             const m = document.getElementById('schedule-modal'); m.dataset.step = n;
@@ -3125,7 +3128,10 @@
             showToast(`시간표 ${modalSel}의 칸을 모두 비웠습니다.`);
             ttCheck();
         }
-        function ttDatesCheck() { if (ttStep === 2 && document.getElementById('tt-from').value && document.getElementById('tt-to').value) ttSetStep(3); }
+        function ttDatesCheck() {
+            if (ttStep !== 2 || !document.getElementById('tt-from').value || !document.getElementById('tt-to').value) return;
+            collectTT(); ttSetStep(ttGridFilled(modalTT[modalSel]) ? 4 : 3);   // 이미 만든 칸이 있으면 템플릿은 건너뜀
+        }
         document.addEventListener('input', (e) => { if (e.target && (e.target.id === 'tt-from' || e.target.id === 'tt-to')) ttDatesCheck(); });
         document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'tt-from' || e.target.id === 'tt-to')) ttDatesCheck(); });
 
@@ -3359,6 +3365,7 @@
         }
         document.addEventListener('change', (e) => {
             const el = e.target; if (!el || !el.matches || !el.matches('#schedule-modal .c-s, #schedule-modal .c-e, #schedule-modal .c-act')) return;
+            if (el.matches('.c-act') && !el.value) { const at = el.closest('.act-line').querySelector('.c-at'); if (at) at.value = ''; }   // 활동을 '활동'으로 되돌리면 시간도 '시간'으로
             filterActTimes(el.closest('td'), true);
             markPartial(el.closest('td'));
         });
@@ -3555,11 +3562,9 @@
             for (const k of TT_KEYS) {
                 const t = modalTT[k];
                 const hasContent = Object.keys(t.grid || {}).length > 0;
+                if (!t.from && (t.to || hasContent)) { uiAlert(`시간표 ${k}의 적용 시작 날짜를 골라주세요.`); if (k !== modalSel) switchTT(k); document.getElementById('tt-from').focus(); return false; }
                 if (k === 'A') t.used = t.used || !!t.from || !!t.to;
-                else {
-                    if (!t.from && (t.to || (k === modalSel && hasContent && !t.used))) { uiAlert(`시간표 ${k}의 적용 시작 날짜를 골라주세요.`); if (k !== modalSel) switchTT(k); document.getElementById('tt-from').focus(); return false; }
-                    t.used = !!t.from || (t.used && !t.from && !t.to);
-                }
+                else t.used = !!t.from || (t.used && !t.from && !t.to);
                 if (t.from && t.to && t.from > t.to) { uiAlert(`시간표 ${k}의 끝 날짜가 시작 날짜보다 빠릅니다.`); if (k !== modalSel) switchTT(k); return false; }
             }
             // 기간이 겹치면: 날짜를 바꾼(또는 지금 보고 있는) 시간표를 먼저 적용할지 물어봄
