@@ -711,6 +711,11 @@
         #staff-panel .sp-btns { display: flex; justify-content: flex-end; gap: 8px; }
         #staff-panel .sp-btns button { padding: 9px 18px; font: inherit; font-size: 14px; font-weight: 700; background: #fff; border: 1px solid #ced4da; border-radius: 8px; cursor: pointer; }
         #staff-panel .sp-btns button.on { color: #fff; background: #f76707; border-color: #f76707; }
+        /* 새 버전 알림 */
+        #new-build-block { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+        #new-build-block .nb-box { width: min(380px, 90vw); padding: 28px 24px; text-align: center; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+        #new-build-block p { margin: 0 0 18px; font-size: 18px; font-weight: 700; line-height: 1.6; color: #212529; }
+        #new-build-block button { width: 100%; padding: 14px; font: inherit; font-size: 17px; font-weight: 800; color: #fff; background: #1971c2; border: 0; border-radius: 10px; cursor: pointer; }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -1072,6 +1077,51 @@
                 if (cloudOn && !cloudApplying) { if (SHARED_KV.includes(k)) cloudPushKV(); else if (k === 'passLog_v1') cloudPushPass(v); }
             }
         };
+        // ===================== 새 버전 알림 =====================
+        // GitHub에 새 프로그램을 올리면, 켜져 있는 창이 몇 분 안에 알아채고 새로고침하라고 알려줌
+        const APP_BUILD = '20261229092340';
+        let newBuildSeen = '';
+        async function checkNewBuild() {
+            if (window.HABLAB_STUDENT || !/^https?:$/.test(location.protocol) || !/^\d+$/.test(APP_BUILD) || newBuildSeen) return;   // 학생 페이지는 만들던 시간표가 날아가지 않게 막지 않음
+            try {
+                const res = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) return;
+                const m = (await res.text()).match(/const APP_BUILD = '(\d+)'/);
+                if (m && m[1] > APP_BUILD) showNewBuild(m[1]);
+            } catch (e) { /* 인터넷이 끊겼으면 다음에 다시 */ }
+        }
+        // 작성 중인 창(시간표·벌점 창, 입력 칸)이 있으면 끝날 때까지 기다렸다가 띄움
+        // 기다리는 경우는 두 가지뿐: 개인시간표 창을 고치는 중, 확인 창(네/아니오)에 답하는 중
+        function busyEditing() {
+            const m = document.getElementById('schedule-modal');
+            if (m && m.style.display === 'block' && !window.HABLAB_STUDENT) return true;
+            const dlg = document.getElementById('ui-dialog'); if (dlg && dlg.open) return true;
+            return false;
+        }
+        function showNewBuild(b) {
+            newBuildSeen = b;
+            const wait = () => { if (busyEditing()) { setTimeout(wait, 3000); return; } blockForNewBuild(b); };
+            wait();
+        }
+        // 새로고침해야만 쓸 수 있게 화면 전체를 막음
+        function blockForNewBuild(b) {
+            const w = document.createElement('div'); w.id = 'new-build-block';
+            w.innerHTML = '<div class="nb-box"><p>🔄 프로그램이 업데이트됐어요.<br>아래 버튼을 눌러주세요.</p><button type="button">지금 새로고침 하기</button></div>';
+            document.body.appendChild(w);
+            w.querySelector('button').addEventListener('click', async (e) => {
+                e.target.disabled = true; e.target.textContent = '저장 마무리하는 중...';
+                try { if (cloudOn && fdb) await Promise.race([fdb.waitForPendingWrites(), new Promise(r => setTimeout(r, 4000))]); } catch (er) {}
+                location.href = location.pathname + '?v=' + b;
+            });
+            w.querySelector('button').focus();
+        }
+        if (/^https?:$/.test(location.protocol)) {
+            setInterval(checkNewBuild, 3 * 60 * 1000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewBuild(); });
+            window.addEventListener('online', checkNewBuild);
+            setTimeout(checkNewBuild, 20000);
+        }
+
         // ===================== 실시간 공유 (Firebase) =====================
         // GitHub 주소(habgyuklab.github.io)에서 열면: 로그인 → 모든 컴퓨터가 같은 데이터를 실시간으로 씀
         // 다른 곳(claude.ai 미리보기 등)에서는 예전처럼 이 컴퓨터에만 저장
@@ -1085,9 +1135,11 @@
         };
         const FB_VER = '13.5.1';
         const CLOUD = !window.HABLAB_STUDENT && (!!window.__FB_MOCK || location.hostname === 'habgyuklab.github.io');
-        const SHARED_KV = ['lastDay_v1', 'last_active_period', 'allAttendMode_v1'];   // 모든 컴퓨터가 같이 쓰는 설정
+        const SHARED_KV = ['lastDay_v1', 'last_active_period', 'allAttendMode_v1', 'resetsDone_v1'];   // 모든 컴퓨터가 같이 쓰는 설정
         let cloudOn = false, cloudBooted = false, cloudApplying = false, fdb = null, fauth = null, FV = null, cloudUser = null;
         const synced = { seats: {}, specials: {}, reasons: undefined, kv: {} };   // 공용 저장소에 올라가 있는 마지막 모습
+        // 문서마다 저장 번호(v). 공용 저장소는 '지금 번호 + 1'만 받아줌 → 오래된 내용(잠자던 컴퓨터, 늦게 도착한 저장)이 새 내용을 덮지 못함
+        const syncedV = { seats: {}, specials: {} };
         const firstSnaps = { seats: null, specials: null, meta: null };
         let firstReady = null, firstFail = null, passUnsub = null, passDocDay = '';
         const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { showSaveError(); } };
@@ -1230,8 +1282,8 @@
         // 공용 저장소의 내용으로 이 컴퓨터를 맞춤 (처음 한 번은 이 컴퓨터 데이터를 백업 파일로 받아둠)
         async function cloudAdoptRemote() {
             const seats = {}, specials = [];
-            firstSnaps.seats.docs.forEach(d => { const j = d.data().j; synced.seats[d.id] = j; seats[d.id] = JSON.parse(j); });
-            firstSnaps.specials.docs.forEach(d => { const j = d.data().j; synced.specials[d.id] = j; specials.push(JSON.parse(j)); });
+            firstSnaps.seats.docs.forEach(d => { const x = d.data(), j = x.j; synced.seats[d.id] = j; syncedV.seats[d.id] = x.v || 0; seats[d.id] = JSON.parse(j); });
+            firstSnaps.specials.docs.forEach(d => { const x = d.data(), j = x.j; synced.specials[d.id] = j; syncedV.specials[d.id] = x.v || 0; specials.push(JSON.parse(j)); });
             let reasons = null, kv = null;
             firstSnaps.meta.docs.forEach(d => { if (d.id === 'reasons') reasons = d.data().j; if (d.id === 'kv') kv = d.data(); });
             let local = null; try { local = JSON.parse(localStorage.getItem('studyRoom_v14_final') || 'null'); } catch (e) {}
@@ -1261,16 +1313,38 @@
             cloudPushQueued = true;
             Promise.resolve().then(() => { cloudPushQueued = false; cloudDoPush(); });
         }
+        // 좌석·출결 등록은 하나씩 따로 저장 (하나가 거절돼도 다른 것은 저장되게)
+        function cloudSetVer(kind, id, j) {
+            const pv = syncedV[kind][id] || 0, nv = pv + 1;
+            synced[kind][id] = j; syncedV[kind][id] = nv;
+            fdb.doc(kind + '/' + id).set({ j, v: nv, by: (cloudUser && cloudUser.email) || '', at: Date.now() }).catch(e => {
+                if (/permission/.test((e && (e.code || e.message)) || '')) cloudResync(kind, id);   // 다른 컴퓨터가 먼저 더 새로 저장함 → 공용 저장소 것을 따름
+                else { console.warn('공용 저장 실패', e); if (syncedV[kind][id] === nv) { synced[kind][id] = null; syncedV[kind][id] = pv; } setCloudPill('err'); }
+            });
+        }
+        async function cloudResync(kind, id) {
+            let d; try { d = await fdb.doc(kind + '/' + id).get({ source: 'server' }); } catch (e) { try { d = await fdb.doc(kind + '/' + id).get(); } catch (e2) { return; } }
+            if (practiceMode) return;
+            if (kind === 'seats') {
+                if (!d.exists) return;
+                const x = d.data(); synced.seats[id] = x.j; syncedV.seats[id] = x.v || 0; seatsData[id] = JSON.parse(x.j);
+            } else {
+                const idx = specialExceptions.findIndex(s => String(s.id) === id);
+                if (!d.exists) { if (idx >= 0) specialExceptions.splice(idx, 1); delete synced.specials[id]; delete syncedV.specials[id]; }
+                else { const x = d.data(); synced.specials[id] = x.j; syncedV.specials[id] = x.v || 0; const sp = JSON.parse(x.j); if (idx >= 0) specialExceptions[idx] = sp; else specialExceptions.push(sp); }
+            }
+            afterRemote();
+        }
         function cloudDoPush() {
             const ops = [];
             for (const id in seatsData) {
                 const j = JSON.stringify(seatsData[id]);
-                if (j !== synced.seats[id]) { ops.push({ path: 'seats/' + id, data: { j }, undo: () => { synced.seats[id] = null; } }); synced.seats[id] = j; }
+                if (j !== synced.seats[id]) cloudSetVer('seats', id, j);
             }
             const cur = {};
             specialExceptions.forEach(sp => { if (sp.id == null) sp.id = Date.now() + Math.random(); cur[String(sp.id)] = JSON.stringify(sp); });
-            for (const id in cur) if (cur[id] !== synced.specials[id]) { ops.push({ path: 'specials/' + id, data: { j: cur[id] }, undo: () => { synced.specials[id] = null; } }); synced.specials[id] = cur[id]; }
-            for (const id in synced.specials) if (!(id in cur)) { ops.push({ path: 'specials/' + id, del: true }); delete synced.specials[id]; }
+            for (const id in cur) if (cur[id] !== synced.specials[id]) cloudSetVer('specials', id, cur[id]);
+            for (const id in synced.specials) if (!(id in cur)) { ops.push({ path: 'specials/' + id, del: true }); delete synced.specials[id]; delete syncedV.specials[id]; }
             const rj = JSON.stringify(penaltyReasons);
             if (rj !== synced.reasons) { ops.push({ path: 'meta/reasons', data: { j: rj }, undo: () => { synced.reasons = null; } }); synced.reasons = rj; }
             cloudCommit(ops);
@@ -1313,10 +1387,10 @@
             let ch = false, dirty = false;
             snap.docChanges().forEach(c => {
                 const d = c.doc; if (c.type === 'removed' || d.metadata.hasPendingWrites) return;
-                const id = d.id, j = d.data().j;
-                if (j === synced.seats[id]) return;
-                if (seatsData[id] && JSON.stringify(seatsData[id]) !== synced.seats[id] && synced.seats[id] != null) { dirty = true; return; }   // 이 컴퓨터에서 막 고친 것이 우선
-                synced.seats[id] = j; seatsData[id] = JSON.parse(j); ch = true;
+                const id = d.id, x = d.data(), j = x.j, v = x.v || 0;
+                if (j === synced.seats[id]) { syncedV.seats[id] = v; return; }
+                if (seatsData[id] && JSON.stringify(seatsData[id]) !== synced.seats[id] && synced.seats[id] != null) { dirty = true; return; }   // 아직 안 올린 수정 → 올려보고, 번호가 밀리면 공용 것을 따름
+                synced.seats[id] = j; syncedV.seats[id] = v; seatsData[id] = JSON.parse(j); ch = true;
             });
             if (dirty) cloudPush();
             if (ch) afterRemote();
@@ -1331,12 +1405,12 @@
                     if (synced.specials[id] === undefined) return;
                     if (local !== undefined && local !== synced.specials[id]) { dirty = true; return; }
                     if (idx >= 0) specialExceptions.splice(idx, 1);
-                    delete synced.specials[id]; ch = true; return;
+                    delete synced.specials[id]; delete syncedV.specials[id]; ch = true; return;
                 }
-                const j = d.data().j;
-                if (j === synced.specials[id]) return;
+                const x = d.data(), j = x.j, v = x.v || 0;
+                if (j === synced.specials[id]) { syncedV.specials[id] = v; return; }
                 if (local !== undefined && synced.specials[id] != null && local !== synced.specials[id]) { dirty = true; return; }
-                synced.specials[id] = j;
+                synced.specials[id] = j; syncedV.specials[id] = v;
                 if (idx >= 0) specialExceptions[idx] = JSON.parse(j); else specialExceptions.push(JSON.parse(j));
                 ch = true;
             });
@@ -1543,7 +1617,10 @@
         });
         window.addEventListener('beforeunload', () => tabSend('bye'));
         tabSend('hello'); 
-        let currentDayStr = new Date().toDateString();
+        // 하루의 시작은 새벽 2시 (0시~2시는 아직 전날)
+        const dayKey = (d) => new Date((d || new Date()).getTime() - 2 * 3600 * 1000).toDateString();
+        let currentDayStr = dayKey();
+        let calDayStr = new Date().toDateString();   // 자정 백업용 (달력 날짜)
 
         // 전원 출석 모드: 개인시간표('입실안함' 포함)를 무시하고 모든 회원이 와야 함
         // (특이사항·고정석은 그대로 제외). 새로고침해도 유지, 자정에 자동 해제
@@ -1593,7 +1670,8 @@
             document.getElementById('btn-practice').classList.add('on');
             // 고른 시각 기준으로 다시 판별: 날짜가 바뀌었으면 하루 초기화, 지금 교시 시작 처리
             const now = new Date(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-            if (now.toDateString() !== currentDayStr) { currentDayStr = now.toDateString(); resetDailyData(); }
+            calDayStr = now.toDateString();
+            if (dayKey(now) !== currentDayStr) { currentDayStr = dayKey(now); resetDailyData(); }
             let cur = -1; PERIODS.forEach((p, i) => { if (hm >= p.start) cur = i; });
             if (cur >= 0) checkAndResetSeats(PERIODS[cur].start, now.getDay(), true);
             lastResetTime = hm;
@@ -2882,18 +2960,22 @@
                 ? `연습 ${now.getMonth() + 1}/${now.getDate()} ${now.toLocaleTimeString('ko-KR', { hour12: false })} (${DAYS[todayIdx]})`
                 : `${now.toLocaleTimeString('ko-KR', { hour12: false })} (${DAYS[todayIdx]})`;
             
-            const newDayStr = now.toDateString();
-            if (newDayStr !== currentDayStr) {
-                autoBackupSlot(new Date(now.getTime() - 60000), `${PERIODS[PERIODS.length - 1].name}끝_24시00분`);   // 자정(마지막 교시 끝): 하루 초기화 전에 그날 데이터 저장
+            // 자정(마지막 교시 끝): 그날 데이터를 백업
+            if (now.toDateString() !== calDayStr) {
+                autoBackupSlot(new Date(now.getTime() - 60000), `${PERIODS[PERIODS.length - 1].name}끝_24시00분`);
+                calDayStr = now.toDateString();
+            }
+            // 새벽 2시: 하루 초기화
+            if (dayKey(now) !== currentDayStr) {
+                currentDayStr = dayKey(now);
                 resetDailyData();
-                currentDayStr = newDayStr;
             }
 
             // 매 교시가 끝날 때 자동 백업 (마지막 교시 24:00은 위의 자정 백업). 켜기 전에 끝난 교시는 가장 최근 것 한 번만
             { let p = -1; for (let i = 0; i < PERIODS.length; i++) if (PERIODS[i].end !== '24:00' && PERIODS[i].end <= currentHM) p = i;
               if (p >= 0) autoBackupSlot(now, `${PERIODS[p].name}끝_${+PERIODS[p].end.slice(0, 2)}시${PERIODS[p].end.slice(3)}분`); }
 
-            if (!practiceMode && currentHM >= '02:00' && store.get('lastDay_v1') !== now.toDateString()) newDayCheck();
+            if (!practiceMode && store.get('lastDay_v1') !== dayKey(now)) newDayCheck();
             { const n0 = nowStr(); let ch = false;
               specialExceptions.forEach(sp => {
                   if (sp.leftMarked || !isNewIdle(sp) || !(isOut(sp.kind) || sp.kind === 'R_EARLY' || sp.kind === 'U_EARLY')) return;
@@ -2920,10 +3002,9 @@
         // 마지막으로 켜져 있던 날짜와 오늘이 다르면 하루 초기화 (켠 시각이 오전 2시 이후일 때)
         function newDayCheck() {
             if (practiceMode) return;
-            const now = new Date(), today = now.toDateString(), last = store.get('lastDay_v1');
-            const hm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+            const today = dayKey(), last = store.get('lastDay_v1');   // 새벽 2시 기준 날짜
             if (!last) { store.set('lastDay_v1', today); return; }
-            if (last === today || hm < '02:00') return;
+            if (last === today) return;
             resetDailyData();
         }
         function resetDailyData() {
@@ -2936,13 +3017,22 @@
                 delete data.absentInfo;   // 예전 버전 데이터 정리
             }
             store.set('last_active_period', '');      // 오늘 첫 교시부터 다시 판별
-            if (!practiceMode) store.set('lastDay_v1', new Date().toDateString());
+            if (!practiceMode) store.set('lastDay_v1', dayKey());
             saveData();
             refreshVisuals();
             updateSidebarList();
         }
 
         function checkAndResetSeats(time, dayIdx, forceReset) {
+            // 여러 컴퓨터가 함께 쓸 때: 교시 시작 처리는 한 번만 (시계가 조금 늦은 컴퓨터가 나중에 또 해서 방금 누른 출석을 지우지 않게)
+            if (cloudOn && !practiceMode && PERIODS.some(p => p.start === time) || cloudOn && !practiceMode && Object.values(seatsData).some(d => !isEmptyName(d.name) && d.state !== 3 && PERIODS.some((p, i) => cellAt(d, dayIdx, i).s === time))) {
+                let rd = {}; try { rd = JSON.parse(localStorage.getItem('resetsDone_v1') || '{}') || {}; } catch (e) {}
+                const key = dayKey();
+                if (rd.day !== key || !Array.isArray(rd.times)) rd = { day: key, times: [] };
+                if (rd.times.includes(time)) return;
+                rd.times.push(time);
+                store.set('resetsDone_v1', JSON.stringify(rd));
+            }
             if (allAttendMode) {
                 if (!PERIODS.some(p => p.start === time)) return;
                 resetAllToAttend(time);
