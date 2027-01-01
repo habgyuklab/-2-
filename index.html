@@ -640,6 +640,8 @@
         #cloud-login .cl-out { margin-top: 10px; padding: 8px 14px; font: inherit; font-size: 13px; background: #fff; border: 1px solid #adb5bd; border-radius: 8px; cursor: pointer; }
         .cloud-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #ebfbee; color: #2b8a3e; }
         .cloud-pill[data-st="off"], .cloud-pill[data-st="err"] { background: #fff4e6; color: #d9480f; }
+        .cloud-pill .cp-who { font-weight: 600; color: #868e96; font-size: 11px; }
+        .cloud-pill:not([data-st="on"]) #cloud-state { cursor: pointer; text-decoration: underline; }
         .cloud-pill button { padding: 3px 8px; font: inherit; font-size: 11px; font-weight: 700; color: #495057; background: #fff; border: 1px solid #ced4da; border-radius: 999px; cursor: pointer; }
         /* 만들어 온 시간표 불러오기 */
         .btn.btn-import { background: #fff; color: #212529; border: 1px solid #adb5bd; }
@@ -716,6 +718,8 @@
         #new-build-block .nb-box { width: min(380px, 90vw); padding: 28px 24px; text-align: center; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
         #new-build-block p { margin: 0 0 18px; font-size: 18px; font-weight: 700; line-height: 1.6; color: #212529; }
         #new-build-block button { width: 100%; padding: 14px; font: inherit; font-size: 17px; font-weight: 800; color: #fff; background: #1971c2; border: 0; border-radius: 10px; cursor: pointer; }
+        /* 개발용 사이트 표시 */
+        #dev-mark { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 99997; padding: 6px 14px; font-size: 13px; font-weight: 800; color: #fff; background: #7048e8; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.25); pointer-events: none; }
         /* 벌점 부과 / 벌점 현황 창 */
         .pm-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 26px 28px; border-radius: 20px; width: 520px; max-width: 92vw; max-height: 85vh; overflow-y: auto; box-sizing: border-box; z-index: 3000; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e9ecef; }
         .pm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 2px solid #f1f3f5; padding-bottom: 12px; margin-bottom: 14px; }
@@ -1009,6 +1013,15 @@
     <dialog id="ui-dialog"><p></p><input type="text" aria-label="입력"><div><button type="button" class="btn btn-cancel">취소</button><button type="button" class="btn btn-save">확인</button></div></dialog>
 
     <script>
+        // ===== 개발용 사이트 구분: habgyuklab.github.io/-3-/ 에서 열면 실제 데이터와 따로 저장 =====
+        const IS_DEV = /^\/-3-(\/|$)/.test(location.pathname);
+        const LSP = IS_DEV ? 'dev3:' : '';
+        const LS = {
+            getItem: (k) => window.localStorage.getItem(LSP + k),
+            setItem: (k, v) => window.localStorage.setItem(LSP + k, v),
+            removeItem: (k) => window.localStorage.removeItem(LSP + k)
+        };
+        const COL = (p) => (IS_DEV ? 'dev_' : '') + p;   // 공용 저장소 칸 이름 (개발용은 dev_seats 처럼)
         // ===== 공통 도우미: 안내창 / 저장소 / 파일 저장 =====
         // 미리보기 화면에서는 브라우저 기본 alert·confirm·prompt·인쇄가 막혀 있어 페이지 안 창으로 대신한다.
         const IS_PREVIEW = window.self !== window.top || !!window.claude;
@@ -1070,16 +1083,16 @@
             setTimeout(() => t.remove(), 5000);
         }
         const store = {
-            get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+            get(k) { try { return LS.getItem(k); } catch (e) { return null; } },
             set(k, v) {
                 if (practiceMode || tabStale || window.HABLAB_STUDENT) return;
-                try { localStorage.setItem(k, v); } catch (e) { console.warn('저장 실패', e); showSaveError(); }
+                try { LS.setItem(k, v); } catch (e) { console.warn('저장 실패', e); showSaveError(); }
                 if (cloudOn && !cloudApplying) { if (SHARED_KV.includes(k)) cloudPushKV(); else if (k === 'passLog_v1') cloudPushPass(v); }
             }
         };
         // ===================== 새 버전 알림 =====================
         // GitHub에 새 프로그램을 올리면, 켜져 있는 창이 몇 분 안에 알아채고 새로고침하라고 알려줌
-        const APP_BUILD = '20261229092340';
+        const APP_BUILD = '20270101093259';
         let newBuildSeen = '';
         async function checkNewBuild() {
             if (window.HABLAB_STUDENT || !/^https?:$/.test(location.protocol) || !/^\d+$/.test(APP_BUILD) || newBuildSeen) return;   // 학생 페이지는 만들던 시간표가 날아가지 않게 막지 않음
@@ -1142,7 +1155,7 @@
         const syncedV = { seats: {}, specials: {} };
         const firstSnaps = { seats: null, specials: null, meta: null };
         let firstReady = null, firstFail = null, passUnsub = null, passDocDay = '';
-        const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { showSaveError(); } };
+        const lsSet = (k, v) => { try { if (v == null) LS.removeItem(k); else LS.setItem(k, v); } catch (e) { showSaveError(); } };
 
         function loadScript(src) {
             return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
@@ -1176,7 +1189,7 @@
                 <button type="button" id="cl-out" class="cl-out" hidden>다른 계정으로 로그인</button>
             </form>`;
             document.body.appendChild(w);
-            document.getElementById('cl-email').value = localStorage.getItem('cloudEmail_v1') || '';
+            document.getElementById('cl-email').value = LS.getItem('cloudEmail_v1') || '';
             document.getElementById('cl-form').addEventListener('submit', (e) => { e.preventDefault(); cloudLogin(); });
             document.getElementById('cl-out').addEventListener('click', async () => { try { await fauth.signOut(); } catch (e) {} location.reload(); });
         }
@@ -1197,7 +1210,7 @@
             loginMsg('로그인하는 중...', true);
             try {
                 await fauth.signInWithEmailAndPassword(email, pw);
-                localStorage.setItem('cloudEmail_v1', email);
+                LS.setItem('cloudEmail_v1', email);
             } catch (e) {
                 const c = (e && e.code) || '';
                 const why = /invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c) ? '이메일 또는 비밀번호가 맞지 않아요.'
@@ -1219,6 +1232,7 @@
             catch (e) { loginMsg('Firebase를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.', false, true); return; }
             if (!fb.apps || !fb.apps.length) fb.initializeApp(FB_CONFIG);
             fauth = fb.auth(); fdb = fb.firestore(); FV = fb.firestore.FieldValue;
+            if (LS.getItem('fbLongPoll_v1')) { try { fdb.settings({ experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false, merge: true }); } catch (e) {} }
             try { await fdb.enablePersistence(); } catch (e) { /* 저장 캐시를 못 켜도 그대로 진행 */ }
             fauth.onAuthStateChanged((u) => {
                 if (u) { cloudUser = u; cloudSignedIn(u); }
@@ -1231,14 +1245,34 @@
         function cloudListen() {
             firstReady = new Promise((ok, bad) => {
                 const tryReady = () => { const s = firstSnaps.seats; if (s && firstSnaps.specials && firstSnaps.meta && !(s.empty && s.metadata.fromCache)) ok(); };
-                const fail = (e) => { if (!cloudBooted) bad(e); else setCloudPill('err'); };
-                fdb.collection('seats').onSnapshot({ includeMetadataChanges: true }, (snap) => {
+                const fail = (e) => { if (!cloudBooted) bad(e); else cloudRelisten(e); };
+                cloudSubscribe(tryReady, fail);
+            });
+        }
+        let cloudUnsubs = [], relistenTimer = null, relistenWait = 3000;
+        function cloudSubscribe(tryReady, fail) {
+            cloudUnsubs.forEach(f => { try { f(); } catch (e) {} });
+            cloudUnsubs = [
+                fdb.collection(COL('seats')).onSnapshot({ includeMetadataChanges: true }, (snap) => {
+                    if (!snap.metadata.fromCache) relistenWait = 3000;
                     setCloudPill(snap.metadata.fromCache ? 'off' : 'on');
                     if (!cloudBooted) { firstSnaps.seats = snap; tryReady(); } else onSeatsSnap(snap);
-                }, fail);
-                fdb.collection('specials').onSnapshot((snap) => { if (!cloudBooted) { firstSnaps.specials = snap; tryReady(); } else onSpecialsSnap(snap); }, fail);
-                fdb.collection('meta').onSnapshot((snap) => { if (!cloudBooted) { firstSnaps.meta = snap; tryReady(); } else onMetaSnap(snap); }, fail);
-            });
+                }, fail),
+                fdb.collection(COL('specials')).onSnapshot((snap) => { if (!cloudBooted) { firstSnaps.specials = snap; tryReady(); } else onSpecialsSnap(snap); }, fail),
+                fdb.collection(COL('meta')).onSnapshot((snap) => { if (!cloudBooted) { firstSnaps.meta = snap; tryReady(); } else onMetaSnap(snap); }, fail)
+            ];
+        }
+        // 실시간 연결에 오류가 나면 그 연결은 멈추므로, 잠시 뒤 다시 연결 (안 올라간 수정은 다시 올림)
+        function cloudRelisten(e) {
+            console.warn('실시간 연결 오류', e);
+            setCloudPill('err', (e && (e.code || e.message)) || '');
+            if (relistenTimer) return;
+            relistenTimer = setTimeout(() => {
+                relistenTimer = null;
+                cloudSubscribe(() => {}, cloudRelisten);
+                setTimeout(cloudPush, 1500);
+            }, relistenWait);
+            relistenWait = Math.min(relistenWait * 2, 60000);
         }
         async function cloudSignedIn(u) {
             if (cloudBooted || cloudSignedIn.busy) return;
@@ -1246,19 +1280,21 @@
             loginMsg('공용 데이터를 불러오는 중...', true);
             cloudListen();
             const slow = setTimeout(() => loginMsg('공용 데이터를 불러오는 중... (인터넷 연결이 느리거나 끊겼어요)', true), 10000);
+            const slow2 = setTimeout(() => { if (!cloudBooted && !LS.getItem('fbLongPoll_v1')) { LS.setItem('fbLongPoll_v1', '1'); loginMsg('다른 방법으로 다시 연결하는 중...', true); setTimeout(() => location.reload(), 800); } }, 20000);
             try { await firstReady; }
             catch (e) {
-                clearTimeout(slow); cloudSignedIn.busy = false;
-                const denied = e && /permission/.test(e.code || e.message || '');
-                loginMsg(denied ? `이 계정(${u.email})은 데이터를 볼 수 있는 허락이 없어요.\nFirebase 보안 규칙의 이메일 목록을 확인해 주세요.`
-                                : `공용 데이터를 불러오지 못했어요. (${(e && (e.code || e.message)) || e})`, false, true);
+                clearTimeout(slow); clearTimeout(slow2); cloudSignedIn.busy = false;
+                const c = (e && (e.code || e.message)) || String(e);
+                loginMsg(/permission/.test(c) ? `이 계정(${u.email})은 데이터를 볼 수 있는 허락이 없어요.\n원장님 계정으로 [직원 계정 관리]에서 이 이메일을 추가해 주세요.`
+                       : /resource-exhausted|quota/i.test(c) ? '오늘 Firebase 무료 사용량을 다 썼어요.\n매일 오후 5시(한국 시간)에 다시 풀려요.'
+                       : `공용 데이터를 불러오지 못했어요. (${c})`, false, true);
                 return;
             }
-            clearTimeout(slow);
+            clearTimeout(slow); clearTimeout(slow2);
             const s = firstSnaps.seats;
             if (s.empty) {
                 // 처음 쓰는 저장소: 이 컴퓨터 데이터를 올림
-                let local = null; try { local = JSON.parse(localStorage.getItem('studyRoom_v14_final') || 'null'); } catch (e) {}
+                let local = null; try { local = JSON.parse(LS.getItem('studyRoom_v14_final') || 'null'); } catch (e) {}
                 const has = local && Object.values(local).some(d => d && !isEmptyName(d.name));
                 if (has && !await uiChoice('공용 저장소가 아직 비어 있어요.\n\n이 컴퓨터에 있는 데이터를 공용 저장소에 올릴까요?\n(가장 최신 데이터가 있는 컴퓨터에서 한 번만 하면 돼요.\n다른 컴퓨터는 로그인만 하면 이 데이터를 받아요)', '네, 올릴게요', '아니요')) {
                     cloudSignedIn.busy = false;
@@ -1286,15 +1322,15 @@
             firstSnaps.specials.docs.forEach(d => { const x = d.data(), j = x.j; synced.specials[d.id] = j; syncedV.specials[d.id] = x.v || 0; specials.push(JSON.parse(j)); });
             let reasons = null, kv = null;
             firstSnaps.meta.docs.forEach(d => { if (d.id === 'reasons') reasons = d.data().j; if (d.id === 'kv') kv = d.data(); });
-            let local = null; try { local = JSON.parse(localStorage.getItem('studyRoom_v14_final') || 'null'); } catch (e) {}
+            let local = null; try { local = JSON.parse(LS.getItem('studyRoom_v14_final') || 'null'); } catch (e) {}
             const has = local && Object.values(local).some(d => d && !isEmptyName(d.name));
-            if (has && !localStorage.getItem('cloudBackedUp_v1') && Object.keys(local).some(id => JSON.stringify(local[id]) !== synced.seats[id])) {
+            if (has && !LS.getItem('cloudBackedUp_v1') && Object.keys(local).some(id => JSON.stringify(local[id]) !== synced.seats[id])) {
                 const now = new Date();
                 const data = { app: 'HABLAB 출결/벌점관리 프로그램', version: 2, savedAt: now.toISOString(), seatsData: local,
-                    specialExceptions: JSON.parse(localStorage.getItem('specialExceptions_v1') || '[]'),
-                    penaltyReasons: JSON.parse(localStorage.getItem('penaltyReasons_v1') || 'null') || undefined, settings: {} };
+                    specialExceptions: JSON.parse(LS.getItem('specialExceptions_v1') || '[]'),
+                    penaltyReasons: JSON.parse(LS.getItem('penaltyReasons_v1') || 'null') || undefined, settings: {} };
                 await saveFile(`합격랩_${now.getFullYear()}년${now.getMonth() + 1}월${now.getDate()}일_공용전환전_이컴퓨터_백업.json`, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-                localStorage.setItem('cloudBackedUp_v1', '1');
+                LS.setItem('cloudBackedUp_v1', '1');
             }
             lsSet('studyRoom_v14_final', JSON.stringify(seats));
             lsSet('specialExceptions_v1', JSON.stringify(specials));
@@ -1302,7 +1338,7 @@
             if (kv) SHARED_KV.forEach(k => { if (k in kv) { const v = kv[k] == null ? null : String(kv[k]); synced.kv[k] = v; lsSet(k, v); } });
         }
         function reapplyAllAttend() {
-            let m = null; try { m = JSON.parse(localStorage.getItem('allAttendMode_v1') || 'null'); } catch (e) {}
+            let m = null; try { m = JSON.parse(LS.getItem('allAttendMode_v1') || 'null'); } catch (e) {}
             if (m && m.day === new Date().toDateString()) { allAttendMode = true; allAttendSince = m.since; } else { allAttendMode = false; allAttendSince = ''; }
         }
 
@@ -1317,13 +1353,13 @@
         function cloudSetVer(kind, id, j) {
             const pv = syncedV[kind][id] || 0, nv = pv + 1;
             synced[kind][id] = j; syncedV[kind][id] = nv;
-            fdb.doc(kind + '/' + id).set({ j, v: nv, by: (cloudUser && cloudUser.email) || '', at: Date.now() }).catch(e => {
+            fdb.doc(COL(kind) + '/' + id).set({ j, v: nv, by: (cloudUser && cloudUser.email) || '', at: Date.now() }).catch(e => {
                 if (/permission/.test((e && (e.code || e.message)) || '')) cloudResync(kind, id);   // 다른 컴퓨터가 먼저 더 새로 저장함 → 공용 저장소 것을 따름
-                else { console.warn('공용 저장 실패', e); if (syncedV[kind][id] === nv) { synced[kind][id] = null; syncedV[kind][id] = pv; } setCloudPill('err'); }
+                else { console.warn('공용 저장 실패', e); if (syncedV[kind][id] === nv) { synced[kind][id] = null; syncedV[kind][id] = pv; } setCloudPill('err', e && (e.code || e.message)); }
             });
         }
         async function cloudResync(kind, id) {
-            let d; try { d = await fdb.doc(kind + '/' + id).get({ source: 'server' }); } catch (e) { try { d = await fdb.doc(kind + '/' + id).get(); } catch (e2) { return; } }
+            let d; try { d = await fdb.doc(COL(kind) + '/' + id).get({ source: 'server' }); } catch (e) { try { d = await fdb.doc(COL(kind) + '/' + id).get(); } catch (e2) { return; } }
             if (practiceMode) return;
             if (kind === 'seats') {
                 if (!d.exists) return;
@@ -1352,14 +1388,14 @@
         function cloudPushKV() {
             if (!cloudOn || practiceMode || tabStale) return;
             const patch = {}; let n = 0;
-            SHARED_KV.forEach(k => { const v = localStorage.getItem(k); if (v !== synced.kv[k]) { patch[k] = v == null ? FV.delete() : v; synced.kv[k] = v; n++; } });
+            SHARED_KV.forEach(k => { const v = LS.getItem(k); if (v !== synced.kv[k]) { patch[k] = v == null ? FV.delete() : v; synced.kv[k] = v; n++; } });
             if (n) cloudCommit([{ path: 'meta/kv', data: patch, merge: true, undo: () => { Object.keys(patch).forEach(k => { synced.kv[k] = undefined; }); } }]);
         }
         function cloudCommit(ops) {
             for (let i = 0; i < ops.length; i += 400) {
                 const part = ops.slice(i, i + 400), b = fdb.batch();
-                part.forEach(o => { const ref = fdb.doc(o.path); if (o.del) b.delete(ref); else if (o.merge) b.set(ref, o.data, { merge: true }); else b.set(ref, o.data); });
-                b.commit().catch(e => { console.warn('공용 저장 실패', e); part.forEach(o => o.undo && o.undo()); setCloudPill('err'); });
+                part.forEach(o => { const ref = fdb.doc(COL(o.path)); if (o.del) b.delete(ref); else if (o.merge) b.set(ref, o.data, { merge: true }); else b.set(ref, o.data); });
+                b.commit().catch(e => { console.warn('공용 저장 실패', e); part.forEach(o => o.undo && o.undo()); setCloudPill('err', e && (e.code || e.message)); });
             }
         }
         // 오늘 출석 통과 기록은 여러 컴퓨터 것을 합침
@@ -1367,13 +1403,13 @@
             if (!cloudOn || practiceMode || tabStale) return;
             let log; try { log = JSON.parse(v); } catch (e) { return; }
             if (!log || !log.date) return;
-            fdb.doc('pass/' + log.date).set({ names: log.names || {} }, { merge: true }).catch(e => console.warn(e));
+            fdb.doc(COL('pass/') + log.date).set({ names: log.names || {} }, { merge: true }).catch(e => console.warn(e));
         }
         function attachPass() {
             const day = passDay(); if (day === passDocDay) return;
             if (passUnsub) passUnsub();
             passDocDay = day;
-            passUnsub = fdb.doc('pass/' + day).onSnapshot((d) => {
+            passUnsub = fdb.doc(COL('pass/') + day).onSnapshot((d) => {
                 if (practiceMode || !d.exists) return;
                 const names = (d.data() || {}).names || {}, log = passLog(); let ch = false;
                 Object.entries(names).forEach(([n, t]) => { if (!log.names[n] || t < log.names[n]) { log.names[n] = t; ch = true; } });
@@ -1456,19 +1492,29 @@
             const right = document.querySelector('.header-right'); if (!right || document.getElementById('cloud-pill')) return;
             const p = document.createElement('div'); p.id = 'cloud-pill'; p.className = 'cloud-pill';
             const owner = String(email || '').toLowerCase() === OWNER_EMAIL;
-            p.innerHTML = '<span id="cloud-state"></span>' + (owner ? '<button type="button" id="cloud-staff">직원 계정 관리</button>' : '') + '<button type="button" id="cloud-out">로그아웃</button>';
+            p.innerHTML = '<span id="cloud-state"></span><span class="cp-who">' + esc(String(email || '').split('@')[0]) + '</span>' + (owner ? '<button type="button" id="cloud-staff">직원 계정 관리</button>' : '') + '<button type="button" id="cloud-out">로그아웃</button>';
             p.title = `${email} 계정으로 로그인됨`;
             right.insertBefore(p, right.firstChild);
             document.getElementById('cloud-out').addEventListener('click', cloudLogout);
             if (owner) document.getElementById('cloud-staff').addEventListener('click', openStaffPanel);
-            setCloudPill(navigator.onLine === false ? 'off' : 'on');
+            setCloudPill(cloudPillSt || (navigator.onLine === false ? 'off' : 'on'), cloudPillCode);
+            document.getElementById('cloud-state').addEventListener('click', () => {
+                const st = cloudPillSt, c = cloudPillCode || '';
+                if (st === 'on') return;
+                uiAlert(st === 'off' ? '인터넷 연결이 끊겼어요.\n다시 연결되면 이 컴퓨터에서 고친 내용이 자동으로 올라가요.'
+                    : /resource-exhausted|quota/i.test(c) ? '오늘 Firebase 무료 사용량을 다 썼어요.\n매일 오후 5시(한국 시간)에 다시 풀리고, 그때 자동으로 다시 연결돼요.\n그 전까지는 컴퓨터끼리 공유가 안 돼요.'
+                    : /permission/.test(c) ? `이 계정은 허락 목록에 없어요.\n원장님 계정으로 [직원 계정 관리]에서 추가해 주세요.`
+                    : `공용 저장소와 연결이 잠깐 끊겼어요. 자동으로 다시 연결하는 중이에요.\n(오류: ${c || '알 수 없음'})`);
+            });
             window.addEventListener('offline', () => setCloudPill('off'));
-            window.addEventListener('online', () => setCloudPill('on'));
         }
-        function setCloudPill(st) {
+        let cloudPillSt = '', cloudPillCode = '';
+        function setCloudPill(st, code) {
+            cloudPillSt = st; cloudPillCode = st === 'err' ? String(code || '') : '';
             const s = document.getElementById('cloud-state'); if (!s) return;
             s.parentElement.dataset.st = st;
-            s.textContent = st === 'on' ? '☁ 실시간 공유 중' : st === 'off' ? '⚠ 연결 끊김 (다시 연결되면 자동 저장)' : '⚠ 공용 저장 실패';
+            s.textContent = st === 'on' ? '☁ 실시간 공유 중' : st === 'off' ? '⚠ 연결 끊김 (누르면 설명)'
+                : /resource-exhausted|quota/i.test(cloudPillCode) ? '⚠ 오늘 사용량 초과 (누르면 설명)' : '⚠ 공유 오류 · 다시 연결 중 (누르면 설명)';
         }
         // ---- 직원 계정 관리 (원장님 계정만): 계정 만들기 + 허락 목록을 한 번에
         const OWNER_EMAIL = 'aroundsparta@gmail.com';
@@ -1590,9 +1636,9 @@
         // 창 여러 개 감지: 먼저 뜬 창은 저장을 멈추고, 나중에 뜬 창의 편집만 남김
         const TAB_KEY = 'tabPing_v1', myTab = { id: Math.random().toString(36).slice(2), start: Date.now() };
         const newerTabs = new Set();
-        function tabSend(type, extra) { if (window.HABLAB_STUDENT) return; try { localStorage.setItem(TAB_KEY, JSON.stringify({ type, id: myTab.id, start: myTab.start, t: Date.now(), ...extra })); } catch (e) {} }
+        function tabSend(type, extra) { if (window.HABLAB_STUDENT) return; try { LS.setItem(TAB_KEY, JSON.stringify({ type, id: myTab.id, start: myTab.start, t: Date.now(), ...extra })); } catch (e) {} }
         window.addEventListener('storage', (e) => {
-            if (window.HABLAB_STUDENT || e.key !== TAB_KEY || !e.newValue) return;
+            if (window.HABLAB_STUDENT || e.key !== LSP + TAB_KEY || !e.newValue) return;
             let m; try { m = JSON.parse(e.newValue); } catch (err) { return; }
             if (!m || m.id === myTab.id) return;
             if (m.type === 'hello') {
@@ -1622,10 +1668,10 @@
         let currentDayStr = dayKey();
         let calDayStr = new Date().toDateString();   // 자정 백업용 (달력 날짜)
 
-        // 전원 출석 모드: 개인시간표('입실안함' 포함)를 무시하고 모든 회원이 와야 함
+        // 전원 출석 모드: 개인시간표를 무시하고 모든 회원이 와야 함 (단, 지각·결석 등 등록된 일정과 '모든 교시 입실안함' 회원은 그대로 따름)
         // (특이사항·고정석은 그대로 제외). 새로고침해도 유지, 자정에 자동 해제
         let allAttendMode = false, allAttendSince = '';
-        try { const m = JSON.parse(localStorage.getItem('allAttendMode_v1') || 'null'); if (m && m.day === new Date().toDateString()) { allAttendMode = true; allAttendSince = m.since; } } catch (e) {}
+        try { const m = JSON.parse(LS.getItem('allAttendMode_v1') || 'null'); if (m && m.day === new Date().toDateString()) { allAttendMode = true; allAttendSince = m.since; } } catch (e) {}
         function saveAllAttend() { store.set('allAttendMode_v1', JSON.stringify(allAttendMode ? { day: new Date().toDateString(), since: allAttendSince } : null)); }
         function hmNow() { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); }
         // 전원을 미출석(빨간색)으로: 이미 출석(초록)한 회원 포함, 고정석·빈 좌석 제외
@@ -1634,6 +1680,7 @@
             for (const id in seatsData) {
                 const d = seatsData[id];
                 if (d.state === 3 || isEmptyName(d.name)) continue;
+                if (allExemptToday(d)) { if (d.state !== 1) d.state = 4; d.penaltyInfo = null; continue; }   // '모든 교시 입실안함' 회원은 전원 출석에서도 빼줌
                 if (d.state === 1 || d.state === 4 || d.state === 0) d.state = 0;
                 d.penaltyInfo = null;
             }
@@ -1791,6 +1838,11 @@
         let isDragging = false;
         let startX, startY, scrollLeft, scrollTop;
 
+        if (IS_DEV) {
+            document.title = '[개발용] ' + document.title;
+            const mark = () => { if (document.getElementById('dev-mark')) return; const m = document.createElement('div'); m.id = 'dev-mark'; m.textContent = '🧪 개발용 사이트 · 실제 데이터와 따로 저장돼요'; document.body.appendChild(m); };
+            if (document.body) mark(); else document.addEventListener('DOMContentLoaded', mark);
+        }
         function bootApp() {
             loadData(); renderSeats(); updateAllAttendBtn();
             
@@ -2825,7 +2877,7 @@
                 else if (data.state === 1) el.classList.add('green'); 
                 else if (data.state === 4) el.classList.add('gray-all-exempt');
                 else {
-                    if (allAttendMode) { el.classList.add('flashing'); continue; }
+                    if (allAttendMode) { el.classList.add(allExemptToday(data) ? 'gray-all-exempt' : 'flashing'); continue; }
                     let determinedState = 'red'; 
                     let hasActiveSchedule = false;
 
@@ -3026,7 +3078,7 @@
         function checkAndResetSeats(time, dayIdx, forceReset) {
             // 여러 컴퓨터가 함께 쓸 때: 교시 시작 처리는 한 번만 (시계가 조금 늦은 컴퓨터가 나중에 또 해서 방금 누른 출석을 지우지 않게)
             if (cloudOn && !practiceMode && PERIODS.some(p => p.start === time) || cloudOn && !practiceMode && Object.values(seatsData).some(d => !isEmptyName(d.name) && d.state !== 3 && PERIODS.some((p, i) => cellAt(d, dayIdx, i).s === time))) {
-                let rd = {}; try { rd = JSON.parse(localStorage.getItem('resetsDone_v1') || '{}') || {}; } catch (e) {}
+                let rd = {}; try { rd = JSON.parse(LS.getItem('resetsDone_v1') || '{}') || {}; } catch (e) {}
                 const key = dayKey();
                 if (rd.day !== key || !Array.isArray(rd.times)) rd = { day: key, times: [] };
                 if (rd.times.includes(time)) return;
@@ -3152,7 +3204,7 @@
                 const hasSpecial = specialExceptions.find(sp => sp.name === data.name && (!isNewIdle(sp) || spIsActive(sp) || sp.stage));
                 if (hasSpecial) continue;
 
-                let latestMissedTime = allAttendMode ? allAttendSince : null, latestMissedEnd = '';
+                let latestMissedTime = allAttendMode && !allExemptToday(data) ? allAttendSince : null, latestMissedEnd = '';
                 for(let p=0; !allAttendMode && p<9; p++) {
                     const cc = cellAt(data, todayIdx, p);
                     if (currentHM > cc.e) continue;
@@ -3790,12 +3842,12 @@
                 <input id="stu-name" type="text" autocomplete="name" placeholder="이름" aria-label="이름"><button type="submit">시간표 열기</button>`;
             document.body.insertBefore(gate, document.body.firstChild);
             document.body.classList.add('stu-locked');
-            document.getElementById('stu-name').value = localStorage.getItem('stuName_v1') || '';
+            document.getElementById('stu-name').value = LS.getItem('stuName_v1') || '';
             gate.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const v = document.getElementById('stu-name').value.trim();
                 if (!v) { uiAlert('이름을 입력해 주세요.'); return; }
-                stuName = v; try { localStorage.setItem('stuName_v1', v); } catch (er) {}
+                stuName = v; try { LS.setItem('stuName_v1', v); } catch (er) {}
                 document.getElementById('stu-who').textContent = v;
                 document.body.classList.remove('stu-locked');
             });
