@@ -774,6 +774,10 @@
         .pm-del { padding: 6px 10px; font-size: 12px; background: #fa5252; color: white; }
         .pm-empty { text-align: center; color: #868e96; padding: 24px 0; }
         /* 페이지 안 안내창 (alert/confirm/prompt 대체) */
+        #net-block { width: min(440px, 88vw); box-sizing: border-box; padding: 34px 28px 28px; border: none; border-radius: 20px; text-align: center; font-family: inherit; color: #343a40; box-shadow: 0 24px 60px rgba(0,0,0,.4); outline: none; }
+        #net-block::backdrop { background: rgba(33,37,41,.78); }
+        #net-block .nb-ico { font-size: 44px; line-height: 1; } #net-block h3 { margin: 14px 0 10px; font-size: 24px; } #net-block p { margin: 0; font-size: 17px; line-height: 1.6; }
+        #net-block .nb-wait { margin-top: 20px; padding: 12px; border-radius: 10px; background: #fff4e6; color: #d9480f; font-size: 15px; font-weight: 700; }
         #ui-dialog { border: none; border-radius: 16px; padding: 24px; width: min(420px, 88vw); box-sizing: border-box; box-shadow: 0 20px 50px rgba(0,0,0,0.3); font-family: inherit; color: #343a40; background: white; }
         #ui-dialog::backdrop { background: rgba(0,0,0,0.35); }
         #ui-dialog p { margin: 0 0 18px; white-space: pre-line; line-height: 1.6; font-size: 15px; }
@@ -1136,7 +1140,7 @@
         };
         // ===================== 새 버전 알림 =====================
         // GitHub에 새 프로그램을 올리면, 켜져 있는 창이 몇 분 안에 알아채고 새로고침하라고 알려줌
-        const APP_BUILD = '20270102144950';
+        const APP_BUILD = '20270102164852';
         let newBuildSeen = '';
         async function checkNewBuild() {
             if (window.HABLAB_STUDENT || !/^https?:$/.test(location.protocol) || !/^\d+$/.test(APP_BUILD) || newBuildSeen) return;   // 학생 페이지는 만들던 시간표가 날아가지 않게 막지 않음
@@ -1318,6 +1322,57 @@
             }, relistenWait);
             relistenWait = Math.min(relistenWait * 2, 60000);
         }
+        // ---- 연결이 끊기면 화면을 막음
+        let netDown = false, netSince = 0, netTimer = null, netBack = null;
+        // 인터넷이 되는지 확인: 이 사이트의 작은 요청 하나 (Firebase 사용량은 안 씀)
+        async function netPing() {
+            if (navigator.onLine === false) return false;
+            if (!/^https?:$/.test(location.protocol)) return true;
+            const c = new AbortController(), t = setTimeout(() => c.abort(), 5000);
+            try { await fetch(location.pathname + '?ping=' + RealDate.now(), { method: 'HEAD', cache: 'no-store', signal: c.signal }); return true; }
+            catch (e) { return false; } finally { clearTimeout(t); }
+        }
+        function netShow() {
+            clearTimeout(netBack); netBack = null;
+            if (netDown || !cloudOn || practiceMode) return;
+            netDown = true; netSince = performance.now();
+            let d = document.getElementById('net-block');
+            if (!d) {
+                d = document.createElement('dialog'); d.id = 'net-block'; d.tabIndex = -1;
+                d.innerHTML = '<div class="nb-ico">📶</div><h3>신호가 불안정해요</h3><p>와이파이를 다시 연결하거나,<br>스마트폰 핫스팟을 켜서 연결해 주세요.</p><div class="nb-wait"></div>';
+                d.addEventListener('cancel', (e) => e.preventDefault());
+                d.addEventListener('keydown', (e) => e.preventDefault());
+                d.addEventListener('close', () => { if (netDown) d.showModal(); });      // Esc로 닫아도 다시 뜸
+                document.body.appendChild(d);
+            }
+            if (!d.open) d.showModal();
+            netTick();
+        }
+        function netTick() {
+            const d = document.getElementById('net-block'); if (!netDown || !d) return;
+            d.querySelector('.nb-wait').textContent = `다시 연결되면 저절로 사라져요 · ${fmtWait(performance.now() - netSince)}째 기다리는 중`;
+            const r = d.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + 20);
+            if (!top || !d.contains(top)) { netDown = false; d.close(); netDown = true; d.showModal(); }   // 다른 안내창이 위에 뜨면 다시 맨 위로
+        }
+        const fmtWait = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`; };
+        function netState(st) {   // 공유 표시가 바뀔 때마다
+            if (st === 'on') { clearTimeout(netTimer); netTimer = null; if (netDown && !netBack) netBack = setTimeout(netHide, 1500); return; }   // 밀린 내용을 다 받을 시간을 조금 둠
+            clearTimeout(netBack); netBack = null;
+            if (!netDown && !netTimer) netTimer = setTimeout(() => { netTimer = null; netShow(); }, 3000);   // 3초 안에 돌아오면 안 띄움
+        }
+        function netHide() {
+            netBack = null; if (!netDown || cloudPillSt !== 'on') return;
+            netDown = false; document.getElementById('net-block').close();
+            newDayCheck(); checkPeriodOnLoad(); refreshVisuals(); updateSidebarList();    // 끊긴 동안 지나간 교시 처리 (다른 컴퓨터가 이미 했으면 안 함)
+            showToast('다시 연결됐어요.');
+        }
+        function startNetWatch() {
+            window.addEventListener('offline', netShow);
+            if (navigator.onLine === false) netShow();
+            setInterval(netTick, 1000);
+            setInterval(async () => { if (netDown || practiceMode || document.hidden) return; if (!await netPing() && !await netPing()) { setCloudPill('off'); netShow(); } }, 10000);
+            setInterval(() => { if (netDown) checkLive(); }, 3000);
+        }
         // ---- 연결 감시: 1분마다, 그리고 화면을 다시 보거나 절전에서 깨어나면 바로 확인
         let liveBusy = false, liveFails = 0;
         async function checkLive() {
@@ -1326,13 +1381,13 @@
             const within = (p, ms) => Promise.race([p, new Promise((_, bad) => setTimeout(() => bad(new Error('stalled')), ms))]);
             try {
                 await within(fdb.doc(COL('meta/kv')).get({ source: 'server' }), 12000);
-                liveFails = 0; if (cloudPillCode === 'stalled') setCloudPill('on');
+                liveFails = 0; if (cloudPillCode === 'stalled' || netDown) setCloudPill('on');
             } catch (e) {
                 const c = (e && (e.code || e.message)) || '';
                 if (/permission|resource-exhausted|quota/i.test(c)) setCloudPill('err', c);
                 else {
                     liveFails++; setCloudPill('err', 'stalled');
-                    if (liveFails >= 3 && !LS.getItem('fbLongPoll_v1') && !busyEditing()) { LS.setItem('fbLongPoll_v1', '1'); location.reload(); return; }   // 계속 안 되면 다른 연결 방법으로
+                    if (liveFails >= 3 && !LS.getItem('fbLongPoll_v1') && !busyEditing() && await netPing()) { LS.setItem('fbLongPoll_v1', '1'); location.reload(); return; }   // 계속 안 되면 다른 연결 방법으로
                     try { await within(fdb.disableNetwork(), 4000); } catch (er) {}
                     try { await within(fdb.enableNetwork(), 4000); } catch (er) {}
                     if (liveFails >= 2) cloudSubscribe(() => {}, cloudRelisten);
@@ -1387,7 +1442,7 @@
             cloudPushKV();
             attachPass(); setInterval(attachPass, 60000);
             showCloudPill(u.email);
-            startLiveCheck();
+            startLiveCheck(); startNetWatch();
         }
         // 공용 저장소의 내용으로 이 컴퓨터를 맞춤 (처음 한 번은 이 컴퓨터 데이터를 백업 파일로 받아둠)
         async function cloudAdoptRemote() {
@@ -1586,6 +1641,7 @@
         let cloudPillSt = '', cloudPillCode = '';
         function setCloudPill(st, code) {
             cloudPillSt = st; cloudPillCode = st === 'err' ? String(code || '') : '';
+            if (st !== 'err' || code === 'stalled' || /unavailable/.test(cloudPillCode)) netState(st);   // 사용량 초과·허락 문제는 막지 않음
             const s = document.getElementById('cloud-state'); if (!s) return;
             s.parentElement.dataset.st = st;
             s.textContent = st === 'on' ? '☁ 실시간 공유 중' : st === 'off' ? '⚠ 연결 끊김 (누르면 설명)'
@@ -2940,7 +2996,7 @@
             } catch (e) {}
         }
         function checkChime() {
-            if (window.HABLAB_STUDENT || !soundReady) return;
+            if (window.HABLAB_STUDENT || !soundReady || netDown) return;
             const n = document.querySelectorAll('.seat.flashing').length, now = Date.now();
             if (n && (n > chimeLastN || now - chimeLastAt >= 60000)) { chimeLastAt = now; [0, 1000, 2000].forEach(t => setTimeout(() => playChime(), t)); }   // 한 번 울릴 때 1초 간격으로 3번
             chimeLastN = n;
@@ -3209,6 +3265,7 @@
                 ? `연습 ${now.getMonth() + 1}/${now.getDate()} ${now.toLocaleTimeString('ko-KR', { hour12: false })} (${DAYS[todayIdx]})`
                 : `${now.toLocaleTimeString('ko-KR', { hour12: false })} (${DAYS[todayIdx]})`;
             
+            if (netDown) return;   // 끊긴 동안에는 자동 처리도 멈춤
             // 자정(마지막 교시 끝): 그날 데이터를 백업
             if (now.toDateString() !== calDayStr) {
                 autoBackupSlot(new Date(now.getTime() - 60000), `${PERIODS[PERIODS.length - 1].name}끝_24시00분`);
